@@ -5,3 +5,4 @@ plugin/boot.js
 demo/build/
 demo/update/
 .DS_Store
+.idea/
