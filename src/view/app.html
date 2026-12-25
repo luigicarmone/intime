@@ -1,0 +1,61 @@
+<div id="strip"><div id="stripText"></div><div class="btn" id="stripNews">Cosa cambia</div><div class="btn white" id="stripGo">Aggiorna ora</div><div class="btn" id="stripClose">Più tardi</div></div>
+<div id="head1">
+  <canvas id="logo"></canvas><div id="brand">in time</div>
+  <div id="song"><div id="songName">Nessuna canzone</div><div id="songSwap">Cambia</div></div>
+  <div class="pill" id="analyze">Trova i BPM</div>
+  <div class="grow"></div>
+  <div class="link" id="openTour">Guida</div>
+  <div class="link" id="openNews">Novità</div>
+  <div class="link" id="openSettings">Impostazioni</div>
+</div>
+<div id="main">
+  <div id="left">
+    <canvas id="met"></canvas>
+    <div id="bpmRow"><input type="text" id="bpm" value="" placeholder="–"><div id="bpmCap">BPM</div></div>
+    <div id="bpmBtns"><div class="btn" id="halve">÷2</div><div class="btn" id="double">×2</div><div class="btn" id="tap">Tap</div></div>
+  </div>
+  <div id="right">
+    <div id="tools">
+      <div id="pos">–</div><div id="lamps"></div><div id="verdict"></div>
+      <div class="grow"></div>
+      <div class="cap">Tagli su</div>
+      <div class="seg" id="seg"><div class="pick" data-div="bar">Battuta</div><div class="pick" data-div="beat">Beat</div><div class="pick" data-div="half">½</div><div class="pick" data-div="step">Step</div></div>
+      <div class="btn sq" id="zoomOut">−</div><div class="btn sq" id="zoomIn">+</div>
+    </div>
+    <div id="time"><canvas id="cv"></canvas><div id="labels"></div><div id="head"></div><div id="empty"></div></div>
+    <div id="over"><canvas id="overCv"></canvas></div>
+  </div>
+</div>
+<div id="bar">
+  <div id="prog"></div>
+  <div class="btn on" id="prevCut">‹</div><div class="btn on" id="nextCut">›</div>
+  <div id="status"></div>
+  <div class="btn on" id="fixOne">Correggi questo</div>
+  <div class="btn white" id="fixAll">Correggi tutti</div>
+</div>
+
+<div class="pane" id="settings">
+  <div class="paneHead"><div class="h">Impostazioni</div><div class="grow"></div><div class="pill close">Chiudi</div></div>
+  <div class="cols">
+    <div class="col">
+      <div class="set"><div class="t">Inizio della battuta</div><div class="d">Se il numero della battuta cade sul beat sbagliato.</div><div class="ctl"><div class="btn" id="oneBack">Un beat prima</div><div class="btn" id="oneFwd">Un beat dopo</div><div class="btn" id="oneHere">Dove sono ora</div></div></div>
+      <div class="set"><div class="t">Griglia</div><div class="d">Se le righe non cadono precise sui colpi.</div><div class="ctl"><div class="btn" id="nudgeBack">−5 ms</div><div class="btn" id="nudgeFwd">+5 ms</div></div></div>
+      <div class="set"><div class="t">Tolleranza</div><div class="d">Errore accettato prima di segnare un taglio in rosso.</div><div class="ctl"><div class="btn" id="tol">0 fotogrammi</div></div></div>
+      <div class="set"><div class="t">Animazioni</div><div class="d">Spegnile se il computer è lento.</div><div class="ctl"><div class="btn" id="motion">Sì</div></div></div>
+    </div>
+    <div class="col">
+      <div class="set"><div class="t">Marker in Premiere</div><div class="d">Segna i beat sulla timeline, per agganciarci i tagli con lo snap.</div><div class="ctl"><div class="btn" id="mark">Metti marker</div><div class="btn" id="unmark">Togli</div></div></div>
+      <div class="set"><div class="t">Segui la playhead</div><div class="d">Durante il play la vista scorre da sola.</div><div class="ctl"><div class="btn" id="follow">Sì</div></div></div>
+      <div class="set"><div class="t" id="version">Versione</div><div class="d" id="updState">Si aggiorna da solo.</div><div class="ctl"><div class="btn" id="updCheck">Controlla aggiornamenti</div><div class="btn" id="report">Copia rapporto tecnico</div></div></div>
+    </div>
+  </div>
+</div>
+<div class="pane" id="news">
+  <div class="paneHead"><div class="h">Novità</div><div class="grow"></div><div class="pill close">Chiudi</div></div>
+  <div id="newsList"></div>
+</div>
+
+<div id="tour">
+  <div id="spot"></div>
+  <div id="card"><div id="cardT"></div><div id="cardD"></div><div id="cardRow"><div id="cardN"></div><div class="grow"></div><div class="btn on" id="tourSkip">Salta</div><div class="btn white" id="tourNext">Avanti</div></div></div>
+</div>

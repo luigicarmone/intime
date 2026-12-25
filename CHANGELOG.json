@@ -1,0 +1,17 @@
+[
+  {
+    "version": "0.3.0",
+    "notes": [
+      "Si chiama In Time.",
+      "Colori scuri e neutri, come Premiere.",
+      "Animazioni: playhead fluida, step e metronomo a tempo, tagli che scattano sul beat. Si spengono dalle Impostazioni.",
+      "Guida al primo avvio e aggiornamenti dal pannello."
+    ]
+  },
+  {
+    "version": "0.1.0",
+    "notes": [
+      "Prima versione: BPM, griglia, tagli a tempo e fuori tempo, correzione, marker."
+    ]
+  }
+]

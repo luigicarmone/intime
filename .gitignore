@@ -1,0 +1,7 @@
+node_modules/
+dist/
+plugin/app.js
+plugin/boot.js
+demo/build/
+demo/update/
+.DS_Store

@@ -1,0 +1,8 @@
+// A .ccx is a zip of the plugin folder.
+import { execFileSync } from "node:child_process"; import fs from "node:fs"; import path from "node:path";
+const { version, id } = JSON.parse(fs.readFileSync("plugin/manifest.json", "utf8"));
+fs.mkdirSync("dist", { recursive: true });
+const out = path.resolve("dist", `In-Time-${version}.ccx`);
+fs.rmSync(out, { force: true });
+execFileSync("zip", ["-qrX", out, ".", "-x", ".DS_Store", "*/.DS_Store"], { cwd: "plugin" });
+console.log(id, out);

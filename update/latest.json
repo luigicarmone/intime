@@ -1,0 +1,12 @@
+{
+  "version": "0.3.0",
+  "sha256": "c815ba2b6bfa27730ba0c7b5dc425daf55f39cca9e31325ce9ded9d5d027296d",
+  "shell": 1,
+  "notes": [
+    "Si chiama In Time.",
+    "Colori scuri e neutri, come Premiere.",
+    "Animazioni: playhead fluida, step e metronomo a tempo, tagli che scattano sul beat. Si spengono dalle Impostazioni.",
+    "Guida al primo avvio e aggiornamenti dal pannello."
+  ],
+  "download": "https://github.com/luigicarmone/intime/raw/main/update/In-Time.ccx"
+}
