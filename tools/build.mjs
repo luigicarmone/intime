@@ -10,6 +10,6 @@ await Promise.all([
 fs.copyFileSync("plugin/app.js", "demo/build/app.js");
 fs.writeFileSync("demo/build/index.html", `<!DOCTYPE html>
 <html lang="it"><head><meta charset="utf-8"><title>In Time, demo</title>
-<style>body{display:flex;flex-direction:column}#demo{flex-shrink:0;padding:10px 14px;background:#151a1b;color:#fff;font:13px "Helvetica Neue",Arial}#demo>*{margin-right:14px}#root{flex:none;height:400px!important}</style></head>
+<style>body{display:flex;flex-direction:column}#demo{flex-shrink:0;padding:10px 14px;background:#151a1b;color:#fff;font:13px "Helvetica Neue",Arial}#demo>*{margin-right:14px}#root{flex:none;height:720px;width:640px}</style></head>
 <body><div id="demo"><b>Demo senza Premiere</b><button id="play">Play</button><button id="undo">Annulla (come Cmd+Z)</button><label>Prova con una tua canzone <input type="file" id="file" accept=".wav,.mp3,.aif,.aiff"></label></div>
 <div id="root"></div><script src="app.js"></script><script src="demo.js"></script></body></html>`);

@@ -2,7 +2,7 @@
   "manifestVersion": 5,
   "id": "com.luigicarmone.intime",
   "name": "In Time",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "main": "index.html",
   "host": {
     "app": "premierepro",
@@ -46,20 +46,20 @@
         "default": "In Time"
       },
       "minimumSize": {
-        "width": 480,
-        "height": 260
+        "width": 400,
+        "height": 400
       },
       "maximumSize": {
         "width": 6000,
         "height": 2000
       },
       "preferredDockedSize": {
-        "width": 1100,
-        "height": 360
+        "width": 460,
+        "height": 620
       },
       "preferredFloatingSize": {
-        "width": 1100,
-        "height": 400
+        "width": 520,
+        "height": 640
       }
     }
   ]

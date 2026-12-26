@@ -3,36 +3,42 @@ Il pannello per Premiere che ti dice se i tagli del video sono a tempo
 con la canzone.
 
 Serve Premiere 25.6 o successivo (Windows o Mac).
-È una versione di prova: usa una COPIA del progetto.
+È una versione di prova: usa una COPIA del progetto
+e salva spesso. Premiere 27 in rari casi può ancora chiudersi.
 
 
-INSTALLARE (una volta sola)
+INSTALLARE SU WINDOWS (una volta sola)
 
-1. Estrai questo zip.
+1. Tasto destro sullo zip > "Estrai tutto". Non aprire i file da dentro
+   lo zip.
 2. Se non hai mai aperto Premiere, aprilo una volta. Poi chiudilo.
 3. Doppio clic su In-Time.ccx. Si apre Creative Cloud e avvisa che il
    plugin non viene dal Marketplace: conferma l'installazione.
-4. Apri Premiere, vai in  Window > UXP Plugins > In Time
-5. Aggancia il pannello sotto la timeline.
+4. Apri Premiere e un progetto con una sequenza, poi vai in
+   Finestra > Plug-in UXP > In Time
+   (in inglese: Window > UXP Plugins > In Time)
+5. Allarga il pannello, o aggancialo a una colonna: se è piccolo l'elenco
+   dei tagli resta nascosto sotto.
 
+Se il doppio clic non fa niente: apri Creative Cloud, aggiornalo e riprova.
+Su Mac i passaggi sono gli stessi.
 Se avevi installato "A Tempo" (il vecchio nome), toglilo da Creative Cloud.
 
 
 USARLO
 
 1. Metti la canzone su una traccia audio della sequenza (WAV, AIFF o MP3).
-2. Premi "Trova i BPM". Se il numero è sbagliato, scrivici sopra quello
-   giusto e premi Invio.
-3. Guarda i tagli:
-     VERDE      è a tempo
-     ROSSO +3   è in ritardo di 3 fotogrammi
-     ROSSO -1   è in anticipo di 1 fotogramma
-4. Se vuoi, premi "Correggi tutti": sposta sul beat i tagli rossi.
+   In Time la ascolta e trova i beat da solo.
+2. Guarda la timeline del pannello: i tagli ARANCIONI sono fuori tempo,
+   quelli VERDI no. Clicca un taglio per andarci con il playhead.
+3. "Correggili tutti" li porta sul beat, "Correggi" ne sposta uno.
    Per annullare: Ctrl+Z in Premiere (Cmd+Z su Mac).
-   Finché non lo premi, il montaggio non viene toccato.
+   Finché non li premi, il montaggio non viene toccato.
+4. Se vuoi, metti i beat sul righello di Premiere come marker:
+   ROSSO = un beat ogni 4, BLU = gli altri beat.
 
-Alla prima apertura una guida ti mostra i pulsanti. Per rivederla
-premi "Guida". Se va a scatti, spegni le animazioni in "Impostazioni".
+Se i beat sono fuori posto: Impostazioni, poi scrivi i BPM o metti il
+primo beat dov'è il playhead.
 
 
 AGGIORNARLO
@@ -43,16 +49,13 @@ Quando esce una versione nuova compare una fascia in alto: premi
 
 COSA CONTROLLARE IN QUESTA PROVA
 
-1. Il pannello si apre e si vede bene?
-2. I BPM sono giusti? Le righe blu cadono sui colpi della canzone?
-3. Premi play in Premiere: la riga e il metronomo si muovono a tempo?
-4. Clicca un taglio rosso e premi "Correggi questo" (o "Correggi"):
-   il taglio va sul beat? Le due clip restano ferme, senza slittare?
-   Ctrl+Z annulla?
-5. Impostazioni > Metti marker: compaiono sulla timeline?
+1. Premiere resta aperto senza bloccarsi?
+2. I beat sono al posto giusto?
+3. "Correggili tutti": i tagli vanno sul beat? Ctrl+Z annulla?
+4. Si capisce tutto senza queste istruzioni?
 
 
 SE QUALCOSA NON VA
 
-Manda il numero del punto, uno screenshot e il testo che copi con
-Impostazioni > Copia rapporto tecnico.
+Manda il numero del punto, la versione di Premiere, uno screenshot e il testo
+che copi con Impostazioni > Copia rapporto tecnico.

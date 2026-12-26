@@ -1,3 +1,5 @@
+import { readOtio } from "./otio.js";
+import { TICKS } from "../core/grid.js";
 // Everything that talks to Premiere (UXP API, 25.6 and later). Times go in and out as numbers of ticks.
 const AUDIO = /\.(wav|wave|aif|aiff|mp3)$/i;
 const STILL = /\.(png|jpe?g|tiff?|psd|gif|bmp|webp)$/i;
@@ -6,11 +8,11 @@ const BATCH = 45;                             // larger transactions are reporte
 const CLIP = 1, TRANSITION = 2;
 
 /** @param {import('@adobe/premierepro').premierepro} ppro */
-export function premiereHost(ppro, fs) {
+export function premiereHost(ppro, fs, folder) {
   const tt = (n) => ppro.TickTime.createWithTicks(String(Math.round(n)));
   const num = (t) => Number(t.ticks);
   const media = new Map();                    // project item id -> { path, end }
-  let live = null;                            // { project, sequence, objects } of the last snapshot
+  let live = null;                            // { project, sequence } of the last snapshot, and objects if read clip by clip
 
   function mutate(project, label, build) {
     let ok = false;
@@ -35,50 +37,136 @@ export function premiereHost(ppro, fs) {
     return media.get(id);
   }
 
+  // Edits are announced only by the single tracks, so the tracks of the open sequence are listened to.
+  let listener = null, heard = { key: "", tracks: [] };
+  const TRACKS = [["VideoTrackEvent", "TRACK_CHANGED"], ["AudioTrackEvent", "TRACK_CHANGED"]];
+  const eventOf = ([group, key]) => { const C = ppro.Constants || {}; return C[group] && C[group][key]; };
+  function deafen() { for (const [t, n, cb] of heard.tracks) try { ppro.EventManager.removeEventListener(t, n, cb); } catch (e) { /* closed meanwhile */ } heard = { key: "", tracks: [] }; }
+  async function hear(sequence, id, shape) {
+    const key = `${id} ${shape}`;
+    if (!listener || heard.key === key) return;
+    deafen(); heard.key = key;
+    const video = [], audio = [], nv = await sequence.getVideoTrackCount(), na = await sequence.getAudioTrackCount();
+    for (let i = 0; i < nv; i++) video.push(await sequence.getVideoTrack(i));
+    for (let i = 0; i < na; i++) audio.push(await sequence.getAudioTrack(i));
+    if (!listener || heard.key !== key) return;
+    [video, audio].forEach((list, i) => { const n = eventOf(TRACKS[i]); if (n !== undefined) for (const t of list) try { ppro.EventManager.addEventListener(t, n, listener); heard.tracks.push([t, n, listener]); } catch (e) { /* the pointer over the panel is enough */ } });
+  }
+
   const itemsOf = (project, track, type) => {
     let list = [];
     project.lockedAccess(() => { list = track.getTrackItems(type, false) || []; });
     return list;
   };
 
+  // Premiere 27.0 breaks its own memory now and then while it answers a plugin: roughly once every some
+  // thousand promises. Clip by clip a reading takes seven per clip; exporting the timeline takes one in all.
+  let exports = !!(folder && fs.readFileSync && ppro.ProjectConverter && ppro.ProjectConverter.exportAsOpenTimelineIO), dir = null;
+  async function readWhole(sequence) {
+    if (!exports) return null;
+    try {
+      dir = dir || await folder();
+      if (!await ppro.ProjectConverter.exportAsOpenTimelineIO(sequence, `${dir}${dir.includes("\\") ? "\\" : "/"}timeline.otio`, true)) throw new Error("esportazione rifiutata");
+      return readOtio(String(fs.readFileSync("plugin-data:/timeline.otio", { encoding: "utf-8" })));
+    } catch (e) { api.trouble = `lettura intera: ${e.message || e}`; return null; }
+  }
+
+  // The way for versions without that export. One call at a time: many pending together crash it at once.
   async function readTrack(project, track, index, objects) {
-    const trans = itemsOf(project, track, TRANSITION);
-    const spans = await Promise.all(trans.map(async (t) => [num(await t.getStartTime()), num(await t.getEndTime())]));
-    const items = await Promise.all(itemsOf(project, track, CLIP).map(async (o) => {
-      const [s, e, i, u, speed, name, selected, m] = await Promise.all([
-        o.getStartTime(), o.getEndTime(), o.getInPoint(), o.getOutPoint(), o.getSpeed(), o.getName(), o.getIsSelected(), mediaOf(o)]);
-      const it = { start: num(s), end: num(e), in: num(i), out: num(u), speed, name, selected, path: m.path || "", mediaId: m.id };
+    // Adobe does not support transitions here yet: the list has the right length, but its elements are null.
+    const spans = [];
+    let blind = 0;
+    for (const t of itemsOf(project, track, TRANSITION)) {
+      if (!t) { blind++; continue; }
+      spans.push([num(await t.getStartTime()), num(await t.getEndTime())]);
+    }
+    const items = [];
+    for (const o of itemsOf(project, track, CLIP)) {
+      if (!o) continue;
+      const it = { start: num(await o.getStartTime()), end: num(await o.getEndTime()), in: num(await o.getInPoint()), out: num(await o.getOutPoint()), speed: await o.getSpeed(), name: await o.getName() };
+      const m = await mediaOf(o);
+      it.path = m.path || ""; it.mediaId = m.id;
       it.still = STILL.test(it.path) || !it.path;
       it.mediaEnd = it.still ? null : m.end;
       it.transStart = spans.some(([a, b]) => a <= it.start && b >= it.start);
       it.transEnd = spans.some(([a, b]) => a <= it.end && b >= it.end);
       objects.set(it, o);
-      return it;
-    }));
-    return { index, items };
+      items.push(it);
+    }
+    return { index, items, blind };
+  }
+
+  // Drop frame exists only at 29.97 and 59.94. Asked once for each sequence. 102 and 106 are Premiere's codes for it.
+  const drops = new Map();
+  async function dropOf(sequence, id, tpf) {
+    const fps = TICKS / tpf;
+    if (Math.abs(fps - 29.97) > 0.01 && Math.abs(fps - 59.94) > 0.01) return false;
+    if (!drops.has(id)) {
+      let type = 0;
+      try { type = (await sequence.getSequenceVideoTimeDisplayFormat()).type; } catch (e) { /* shown as non-drop */ }
+      drops.set(id, type === 102 || type === 106);
+    }
+    return drops.get(id);
   }
 
   async function snapshot() {
     const project = await ppro.Project.getActiveProject();
     const sequence = project && await project.getActiveSequence();
     if (!sequence) { live = null; return null; }
-    const objects = new Map();
-    const [tpf, end, nv, na] = await Promise.all([sequence.getTimebase(), sequence.getEndTime(), sequence.getVideoTrackCount(), sequence.getAudioTrackCount()]);
-    const read = (n, get) => Promise.all(Array.from({ length: n }, async (_, i) => readTrack(project, await get(i), i, objects)));
-    const video = await read(nv, (i) => sequence.getVideoTrack(i));
-    const audio = await read(na, (i) => sequence.getAudioTrack(i));
+    const id = sequence.guid.toString(), whole = await readWhole(sequence);
+    if (whole) {
+      live = { project, sequence };
+      await hear(sequence, id, `${whole.video.length} ${whole.audio.length}`);
+      return { id, name: sequence.name, drop: await dropOf(sequence, id, whole.tpf), ...whole };
+    }
+    const objects = new Map(), video = [], audio = [];
+    const tpf = Number(await sequence.getTimebase()), end = num(await sequence.getEndTime());
+    const nv = await sequence.getVideoTrackCount(), na = await sequence.getAudioTrackCount();
+    for (let i = 0; i < nv; i++) video.push(await readTrack(project, await sequence.getVideoTrack(i), i, objects));
+    for (let i = 0; i < na; i++) audio.push(await readTrack(project, await sequence.getAudioTrack(i), i, objects));
+    let zero = 0;
+    try { zero = Math.round(num(await sequence.getZeroPoint()) / tpf); } catch (e) { /* counted from zero */ }
     live = { project, sequence, objects };
-    return { id: sequence.guid.toString(), name: sequence.name, tpf: Number(tpf), end: num(end), video, audio };
+    await hear(sequence, id, `${nv} ${na}`);
+    return { id, name: sequence.name, drop: await dropOf(sequence, id, tpf), tpf, zero, end, video, audio };
+  }
+
+  // Premiere's own objects for some clips of a snapshot: same track, same place in the row.
+  async function objectsOf(state, tracks) {
+    const { project, sequence, objects } = live;
+    if (objects) return objects;
+    const map = new Map();
+    for (const index of tracks) {
+      const items = state.video.find((t) => t.index === index).items;
+      const list = itemsOf(project, await sequence.getVideoTrack(index), CLIP).filter(Boolean);
+      const same = async (i) => Math.abs(num(await list[i].getStartTime()) - items[i].start) < state.tpf / 2;
+      if (list.length !== items.length || !(await same(0)) || !(await same(items.length - 1))) throw new Error("La sequenza è cambiata nel frattempo: riprova.");
+      items.forEach((it, i) => map.set(it, list[i]));
+    }
+    return map;
   }
 
   const need = () => { if (!live) throw new Error("Apri una sequenza in Premiere."); return live; };
 
-  return {
+  // Whoever calls, requests to Premiere queue up here.
+  let tail = Promise.resolve();
+  const queued = (fn) => (...args) => { const r = tail.then(() => fn(...args)); tail = r.catch(() => {}); return r; };
+
+  const api = {
     name: "premiere",
     snapshot,
     canRead: (path) => AUDIO.test(path),
-    async playhead() { return live ? num(await live.sequence.getPlayerPosition()) : 0; },
+    // Calls back when the open sequence, or something in it, may have changed. Returns the way to stop.
+    watch(cb) {
+      const names = [], done = [];
+      listener = cb;
+      for (const [group, keys] of [["SequenceEvent", ["ACTIVATED", "CLOSED"]], ["ProjectEvent", ["OPENED", "CLOSED", "ACTIVATED"]]])
+        for (const k of keys) if (eventOf([group, k]) !== undefined) names.push(eventOf([group, k]));
+      for (const n of names) try { ppro.EventManager.addGlobalEventListener(n, cb); done.push(n); } catch (e) { /* this version doesn't have it */ }
+      return () => { listener = null; deafen(); done.forEach((n) => { try { ppro.EventManager.removeGlobalEventListener(n, cb); } catch (e) { /* going away */ } }); };
+    },
     async seek(ticks) { await need().sequence.setPlayerPosition(tt(Math.max(0, ticks))); },
+    async playhead() { return num(await need().sequence.getPlayerPosition()); },
 
     async readFile(path) {
       // Windows: Premiere may add the long-path prefix, and the UXP docs only show forward slashes.
@@ -99,7 +187,7 @@ export function premiereHost(ppro, fs) {
     async trim(trims) {
       // The cuts may come from an earlier reading: find the same clips in the sequence as it is now.
       const now = await snapshot();
-      const { project, objects } = need();
+      const { project } = need(), objects = await objectsOf(now, new Set(trims.map((t) => t.cut.track).filter((i) => now.video.some((t) => t.index === i && t.items.length))));
       const find = (cut, it) => {
         if (!it) return null;
         const tr = now.video.find((t) => t.index === cut.track);
@@ -138,6 +226,14 @@ export function premiereHost(ppro, fs) {
       return ours.length;
     },
 
+    async markerCount() {
+      const { project, sequence } = need();
+      const markers = await ppro.Markers.getMarkers(sequence);
+      let n = 0;
+      project.lockedAccess(() => { n = markers.getMarkers().filter((m) => m.getComments() === TAG).length; });
+      return n;
+    },
+
     // list: [{ ticks, name, color }]
     async addMarkers(list) {
       const { project, sequence } = need();
@@ -145,7 +241,7 @@ export function premiereHost(ppro, fs) {
       for (let i = 0; i < list.length; i += BATCH)
         mutate(project, "In Time: marker", (add) => list.slice(i, i + BATCH).forEach((m) =>
           add(markers.createAddMarkerAction(m.name, ppro.Marker.MARKER_TYPE_COMMENT, tt(m.ticks), tt(0), TAG))));
-      const color = new Map(list.map((m) => [m.name, m.color]));
+      const color = new Map(list.map((m) => [m.name, m.color]));   // names are unique: bar and beat
       let mine = [];
       project.lockedAccess(() => { mine = markers.getMarkers().filter((m) => m.getComments() === TAG); });
       for (let i = 0; i < mine.length; i += BATCH)
@@ -153,4 +249,6 @@ export function premiereHost(ppro, fs) {
       return mine.length;
     },
   };
+  for (const k of ["snapshot", "seek", "playhead", "trim", "clearMarkers", "addMarkers", "markerCount"]) api[k] = queued(api[k]);
+  return api;
 }

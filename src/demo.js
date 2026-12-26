@@ -4,7 +4,7 @@ import { makeBeat, toWav } from "./core/beatmaker.js";
 import { makeShell } from "./shell.js";
 
 const TPF = TICKS / 25, player = new Audio();
-let buffer, seq, history = [], markers = 0;
+let buffer, seq, history = [], markers = 0, changed = () => {};
 
 function edit(duration, bpm, first) {
   const T = 60 / bpm, end = Math.floor(duration * 25), slips = [0, 0, 2, 0, -1, 0, 0, 3, 0, 0, -4, 0, 0];
@@ -26,15 +26,17 @@ function load(buf, name, duration, bpm, first) {
   buffer = buf; history = []; markers = 0;
   player.src = URL.createObjectURL(new Blob([buf]));
   const e = edit(duration, bpm, first);
-  seq = { id: "demo-" + name + Date.now(), name: "Demo", tpf: TPF, ...e, audio: [{ index: 0, items: [{ start: 0, end: e.end, in: 0, out: e.end, speed: 1, name, path: "/demo/" + name, mediaId: name }] }] };
+  seq = { id: "demo-" + name + Date.now(), name: "Demo", tpf: TPF, zero: 90000, drop: false, ...e, audio: [{ index: 0, items: [{ start: 0, end: e.end, in: 0, out: e.end, speed: 1, name, path: "/demo/" + name, mediaId: name }] }] };
+  changed();
 }
 const copy = () => JSON.parse(JSON.stringify(seq));
 
 const host = {
   name: "demo", canRead: (p) => /\.(wav|aiff?|mp3)$/i.test(p),
   snapshot: async () => copy(),
-  playhead: async () => Math.round(player.currentTime * 25) * TPF,
+  watch: (cb) => { changed = cb; return () => { changed = () => {}; }; },
   seek: async (t) => { player.currentTime = t / TICKS + 0.0001; },
+  playhead: async () => player.currentTime * TICKS,
   readFile: async () => buffer.slice(0),
   async trim(list) {
     history.push(copy());
@@ -46,6 +48,7 @@ const host = {
     }
     return { state: copy(), wrong: [], undoSteps: 1 };
   },
+  markerCount: async () => markers,
   clearMarkers: async () => { const n = markers; markers = 0; return n; },
   addMarkers: async (l) => (markers = l.length),
 };
@@ -62,7 +65,7 @@ makeShell({ fs: disk, bundled: window.__intime, env: { root: document.getElement
 const $ = (id) => document.getElementById(id);
 $("play").onclick = () => (player.paused ? player.play() : player.pause());
 player.onplay = player.onpause = () => { $("play").textContent = player.paused ? "Play" : "Pausa"; };
-$("undo").onclick = () => { if (history.length) seq = history.pop(); };
+$("undo").onclick = () => { if (history.length) seq = history.pop(); changed(); };
 $("file").onchange = async (e) => {
   const f = e.target.files[0];
   if (!f) return;

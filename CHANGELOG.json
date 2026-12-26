@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.4.0",
+    "notes": [
+      "Premiere non si chiude più di continuo: la sequenza viene letta con una sola richiesta, e solo quando cambia.",
+      "Interfaccia nuova: una timeline come quella di Premiere, con le clip, la canzone e i tagli fuori tempo in arancione.",
+      "Per ogni taglio: le due clip, il timecode della sequenza e di quanti fotogrammi sbaglia. Lo correggi da lì, o li correggi tutti insieme.",
+      "Trova i BPM da solo appena metti la canzone. Se sbaglia il primo beat, lo metti dov'è il playhead.",
+      "Se quasi tutti i tagli sbagliano della stessa misura, propone di spostare i beat invece dei tagli.",
+      "Riconosce le transizioni e lascia com'erano i tagli che le hanno."
+    ]
+  },
+  {
     "version": "0.3.0",
     "notes": [
       "Si chiama In Time.",

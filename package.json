@@ -1,9 +1,9 @@
 {
   "name": "intime",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "type": "module",
-  "description": "Pannello per Premiere: la griglia di FL Studio sulla tua sequenza, per montare a tempo.",
+  "description": "Pannello per Premiere: trova i tagli fuori tempo con la canzone e li corregge.",
   "scripts": {
     "build": "node tools/build.mjs",
     "test": "node --test test/*.test.mjs",

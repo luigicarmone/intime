@@ -71,7 +71,7 @@ export function judge(g, cuts, tpf, div, tolerance) {
     const r = checkFrame(g, c.frame, tpf, div);
     // The very start and the very end of the video are not edits.
     const border = (c.frame === 0 && !c.left) || (c.frame === last && !c.right);
-    return { ...c, ...r, off: !border && Math.abs(r.delta) > tolerance };
+    return { ...c, ...r, border, off: !border && Math.abs(r.delta) > tolerance };
   });
 }
 
@@ -97,4 +97,25 @@ export function planFixes(cuts, tpf) {
     trims.push({ cut: c, from: c.ticks, to, move });
   }
   return { trims, refused };
+}
+
+// How the edit stands. Borders are not edits, so they don't count.
+export function summary(cuts) {
+  const all = cuts.filter((c) => !c.border), off = all.filter((c) => c.off), same = new Map();
+  // Most cuts off by the very same amount: it is more likely the grid that is in the wrong place.
+  for (const c of all) same.set(c.delta, (same.get(c.delta) || 0) + 1);
+  const [shift, times] = [...same].sort((a, b) => b[1] - a[1])[0] || [0, 0];
+  return { all: all.length, off: off.length, worst: Math.max(0, ...off.map((c) => Math.abs(c.delta))), shift: shift && times >= 4 && times >= all.length * 0.6 ? shift : 0 };
+}
+
+// Timecode as Premiere writes it. Drop frame skips numbers, not frames: 2 a minute at 29.97, 4 at 59.94.
+export function timecode(frame, fps, drop) {
+  const two = (n) => String(n).padStart(2, "0"), base = Math.round(fps);
+  let f = Math.max(0, frame);
+  if (drop) {
+    const d = base / 15, min = base * 60 - d, ten = min * 10 + d, r = f % ten;
+    f += d * 9 * Math.floor(f / ten) + (r >= base * 60 ? d * (1 + Math.floor((r - base * 60) / min)) : 0);
+  }
+  const s = Math.floor(f / base);
+  return `${two(Math.floor(s / 3600))}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}${drop ? ";" : ":"}${two(f % base)}`;
 }

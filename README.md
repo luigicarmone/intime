@@ -1,6 +1,6 @@
 # In Time
 
-**La griglia di FL Studio dentro Premiere: vedi subito se i tagli del video sono a tempo con la canzone.**
+**Ti dice quali tagli del video sono fuori tempo con la canzone, e li sistema.**
 
 ![In Time](docs/screenshot.png)
 
@@ -8,17 +8,18 @@
 
 Versione di prova: usa una copia del progetto.
 
-- Trova BPM, beat e battute dalla canzone sulla timeline (WAV, AIFF, MP3). Se sbaglia lo correggi a mano.
-- Verde: taglio a tempo. Rosso: fuori tempo, con lo scarto in fotogrammi.
-- **Correggi tutti** sposta sul beat i tagli rossi. Finché non lo premi, il montaggio non viene toccato.
-- Mette i marker dei beat sulla timeline di Premiere.
-- Al primo avvio una guida mostra come si usa.
+1. Metti la canzone su una traccia audio (WAV, AIFF, MP3): In Time trova i beat da solo.
+2. Guarda la timeline: i tagli arancioni sono fuori tempo, quelli verdi no. Clicca un taglio e il playhead di Premiere ci va sopra.
+3. **Correggili tutti** li porta sul beat, **Correggi** ne sposta uno. Finché non li premi, il montaggio non viene toccato.
+4. Se vuoi, metti i beat sul righello di Premiere come marker: rosso = un beat ogni 4, blu = gli altri.
+
+Se i beat sono fuori posto, apri *Impostazioni*: puoi scrivere i BPM o mettere il primo beat dov'è il playhead.
 
 ## Installare
 
 1. Avvia Premiere almeno una volta, poi chiudilo.
 2. Doppio clic su `In-Time.ccx`: si apre Creative Cloud e avvisa che il plugin non viene dal Marketplace. Conferma l'installazione.
-3. In Premiere: *Window > UXP Plugins > In Time*. Aggancia il pannello sotto la timeline.
+3. In Premiere: *Finestra > Plug-in UXP > In Time* (*Window > UXP Plugins > In Time*). Allarga il pannello o aggancialo a una colonna.
 
 Si aggiorna da solo: quando esce una versione nuova compare una fascia in alto, premi **Aggiorna ora**. Non serve reinstallare né riavviare Premiere.
 
@@ -28,11 +29,11 @@ Si aggiorna da solo: quando esce una versione nuova compare una fascia in alto, 
 
 ## Limiti
 
-- La griglia sta nel pannello: Adobe non permette ai plugin di disegnare sopra la timeline.
+- I tagli con una transizione o con una clip a velocità modificata non vengono spostati: li trovi in elenco, da fare a mano.
 - Serve un tempo costante, in 4/4. Se la canzone oscilla, il pannello avvisa.
 - Un taglio può cadere solo su un fotogramma intero: a 25 fps lo scarto inevitabile dal beat arriva a 20 ms.
 - Correggere sposta solo il video: l'audio collegato alla clip resta dov'era.
-- Non corregge clip con velocità modificata, transizioni sul taglio o senza materiale in più. Le salta e dice perché.
+- Non sposta un taglio se la clip non ha altro materiale: lo salta e dice perché.
 
 ## Sviluppo
 
@@ -40,5 +41,7 @@ Si aggiorna da solo: quando esce una versione nuova compare una fascia in alto, 
 
 Pubblicare un aggiornamento: aggiungi la versione in cima a `CHANGELOG.json`, `npm run release`, poi commit e push su `main`. I pannelli installati leggono `update/latest.json` da lì, controllano lo SHA-256 e sostituiscono `app.js`. Se la versione nuova non parte, tornano alla precedente.
 `src/shell.js` e `src/boot.js` stanno solo nel pacchetto: se cambiano loro o il manifest, alza `SHELL` e il pannello proporrà di scaricare il `.ccx`.
+
+Premiere 27.0 ogni tanto rovina la propria memoria mentre risponde a un plugin, e poi si chiude: circa una volta ogni qualche migliaio di `await` verso la sua API. Per questo la sequenza si legge con una sola richiesta (esportazione OTIO, `src/host/otio.js`), solo quando cambia. Niente letture clip per clip, niente `Promise.all`, niente letture periodiche.
 
 La decodifica MP3 usa [js-mp3](https://github.com/soundbus-technologies/js-mp3) (MIT).

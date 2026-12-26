@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { TICKS, nearest, neighbour, lines, position, beatAt, findCuts, judge, planFixes } from "../src/core/grid.js";
+import { TICKS, nearest, neighbour, lines, position, beatAt, findCuts, judge, planFixes, summary, timecode } from "../src/core/grid.js";
 const g = { bpm: 120, first: 0.5, parts: [{ start: 0, end: 60, in: 0 }] };
 const tpf = TICKS / 25, f = (n) => n * tpf;
 const clip = (start, end, o = {}) => ({ start: f(start), end: f(end), in: f(100), out: f(100 + end - start), mediaEnd: f(1000), speed: 1, ...o });
@@ -53,4 +53,20 @@ test("due tagli sullo stesso beat non cancellano la clip in mezzo", () => {
   const { plan } = run([clip(0, 49), clip(49, 52), clip(52, 100)]);
   assert.equal(plan.trims.length, 1);
   assert.match(plan.refused[0].why, /sparirebbe/);
+});
+
+test("timecode come in Premiere, anche drop frame", () => {
+  assert.equal(timecode(90000 + 118, 25, false), "01:00:04:18");
+  assert.equal(timecode(1799, 29.97, true), "00:00:59;29");
+  assert.equal(timecode(1800, 29.97, true), "00:01:00;02");
+  assert.equal(timecode(17982, 29.97, true), "00:10:00;00");
+  assert.equal(timecode(107892, 29.97, true), "01:00:00;00");
+  assert.equal(timecode(3600, 59.94, true), "00:01:00;04");
+});
+
+test("riepilogo: quanti, il peggiore, e la griglia spostata", () => {
+  const c = (delta) => ({ delta, off: !!delta, border: false });
+  assert.deepEqual(summary([0, 2, -4, 0, 3].map(c)), { all: 5, off: 3, worst: 4, shift: 0 });
+  assert.equal(summary([2, 2, 2, 2, 0].map(c)).shift, 2);
+  assert.deepEqual(summary([]), { all: 0, off: 0, worst: 0, shift: 0 });
 });
