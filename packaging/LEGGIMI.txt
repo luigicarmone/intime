@@ -1,0 +1,58 @@
+﻿IN TIME
+Il pannello per Premiere che ti dice se i tagli del video sono a tempo
+con la canzone.
+
+Serve Premiere 25.6 o successivo (Windows o Mac).
+È una versione di prova: usa una COPIA del progetto.
+
+
+INSTALLARE (una volta sola)
+
+1. Estrai questo zip.
+2. Se non hai mai aperto Premiere, aprilo una volta. Poi chiudilo.
+3. Doppio clic su In-Time.ccx. Si apre Creative Cloud e avvisa che il
+   plugin non viene dal Marketplace: conferma l'installazione.
+4. Apri Premiere, vai in  Window > UXP Plugins > In Time
+5. Aggancia il pannello sotto la timeline.
+
+Se avevi installato "A Tempo" (il vecchio nome), toglilo da Creative Cloud.
+
+
+USARLO
+
+1. Metti la canzone su una traccia audio della sequenza (WAV, AIFF o MP3).
+2. Premi "Trova i BPM". Se il numero è sbagliato, scrivici sopra quello
+   giusto e premi Invio.
+3. Guarda i tagli:
+     VERDE      è a tempo
+     ROSSO +3   è in ritardo di 3 fotogrammi
+     ROSSO -1   è in anticipo di 1 fotogramma
+4. Se vuoi, premi "Correggi tutti": sposta sul beat i tagli rossi.
+   Per annullare: Ctrl+Z in Premiere (Cmd+Z su Mac).
+   Finché non lo premi, il montaggio non viene toccato.
+
+Alla prima apertura una guida ti mostra i pulsanti. Per rivederla
+premi "Guida". Se va a scatti, spegni le animazioni in "Impostazioni".
+
+
+AGGIORNARLO
+
+Quando esce una versione nuova compare una fascia in alto: premi
+"Aggiorna ora". Non devi riscaricare niente.
+
+
+COSA CONTROLLARE IN QUESTA PROVA
+
+1. Il pannello si apre e si vede bene?
+2. I BPM sono giusti? Le righe blu cadono sui colpi della canzone?
+3. Premi play in Premiere: la riga e il metronomo si muovono a tempo?
+4. Clicca un taglio rosso e premi "Correggi questo" (o "Correggi"):
+   il taglio va sul beat? Le due clip restano ferme, senza slittare?
+   Ctrl+Z annulla?
+5. Impostazioni > Metti marker: compaiono sulla timeline?
+
+
+SE QUALCOSA NON VA
+
+Manda il numero del punto, uno screenshot e il testo che copi con
+Impostazioni > Copia rapporto tecnico.
