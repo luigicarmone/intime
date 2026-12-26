@@ -1,22 +1,24 @@
 <div id="update"><div id="updateText"></div><div class="btn" id="updateGo">Aggiorna ora</div></div>
-<div id="source"><div id="song"></div><div id="bpm"></div></div>
-<div id="answer"><div id="words"><div id="title"></div><div id="detail"></div></div><div class="btn main" id="gridMove">Sposta i beat</div><div class="btn main" id="fixAll"></div></div>
+<div id="source"><div id="song"></div><div id="bpm"></div><div class="link" id="more">Impostazioni</div></div>
+<div id="answer"><div id="words"><div id="title"></div><div id="detail"></div></div><div class="btn main" id="gridMove">Sposta i beat</div><div class="btn main" id="fixAll"></div><div class="btn main" id="done">Fatto</div></div>
 <div id="work"><div id="prog"></div></div>
 <div id="view">
   <div id="lane"><div id="ruler"></div><div id="strip"></div><div id="names"></div></div>
-  <div class="bar"><div class="key"><div class="dot ok"></div>a tempo</div><div class="key"><div class="dot ko"></div>fuori tempo</div><div class="grow"></div><div class="btn sq" id="zoomOut">−</div><div class="btn sq" id="zoomIn">+</div><div class="btn" id="whole">Vedi tutto</div></div>
-  <div class="sets">
+  <div class="bar"><div id="legend"><div class="key"><div class="dot ok"></div>a tempo</div><div class="key"><div class="dot ko"></div>fuori tempo</div></div><div class="grow"></div><div class="btn sq" id="panBack">‹</div><div class="btn sq" id="panFwd">›</div><div class="btn sq" id="zoomOut">−</div><div class="btn sq" id="zoomIn">+</div><div class="btn" id="whole">Vedi tutto</div></div>
+  <div id="sets">
     <div class="set"><div class="cap">I tagli cadono</div><div class="seg"><div class="pick" id="div-bar">ogni 4 beat</div><div class="pick" id="div-beat">su ogni beat</div><div class="pick" id="div-half">anche a metà</div></div></div>
     <div class="set"><div class="cap">Marker</div><div class="seg"><div class="pick" id="marksOff">nessuno</div><div class="pick" id="marksBar">uno ogni 4 beat</div><div class="pick" id="marksBeat">tutti i beat</div></div></div>
   </div>
-  <div class="tabs"><div class="tab" id="showOff"></div><div class="tab" id="showAll"></div></div>
+  <div id="tabs"><div class="tab" id="showOff"></div><div class="tab" id="showAll"></div></div>
 </div>
 <div id="list" tabindex="0"></div>
-<div id="foot"><div class="link" id="more">Impostazioni</div><div class="grow"></div><div id="version"></div></div>
 <div id="options">
-  <div class="opt"><div class="name">Velocità della canzone</div><div id="bpmSlot"></div><div class="btn" id="bpmOk">Usa</div><div class="btn" id="bpmEdit">Scrivi i BPM</div><div class="btn" id="halve">Metà</div><div class="btn" id="double">Doppia</div><div class="btn" id="listen">Riascolta</div></div>
-  <div class="opt"><div class="name">Primo beat</div><div class="btn" id="oneHere">Mettilo al playhead</div><div class="btn" id="nudgeBack">Un po' prima</div><div class="btn" id="nudgeFwd">Un po' dopo</div></div>
-  <div class="opt"><div class="name">Errore accettato</div><div class="seg"><div class="pick" id="tol-0">nessuno</div><div class="pick" id="tol-1">1 fotogramma</div><div class="pick" id="tol-2">2 fotogrammi</div></div></div>
-  <div class="opt" id="songRow"><div class="name">Canzone</div><div class="btn" id="songSwap">Usa un'altra traccia</div></div>
-  <div class="opt"><div class="name">In Time</div><div class="btn" id="check">Cerca aggiornamenti</div><div class="btn" id="report">Copia rapporto tecnico</div></div>
+  <div class="card" id="cardSong"><div class="about"><div class="name">Canzone da seguire</div></div><div class="tools" id="songs"></div></div>
+  <div class="card" id="cardShift"><div class="about"><div class="name">Le linee non cadono sui colpi?</div><div class="help">Spostale un po' alla volta. Oppure metti il playhead su un colpo e portaci una linea.</div></div>
+    <div class="tools"><div class="btn" id="nudgeBack">‹ Prima</div><div class="btn" id="nudgeFwd">Dopo ›</div><div class="btn" id="oneHere">Al playhead</div></div></div>
+  <div class="card" id="cardBpm"><div class="about"><div class="name">Le linee sono troppe o troppo poche?</div><div class="help">Dimezzale o raddoppiale. Se conosci i BPM della canzone, scrivili.</div></div>
+    <div class="tools"><div class="btn" id="halve">Metà</div><div class="btn" id="double">Doppio</div><div id="bpmSlot"></div><div class="btn" id="bpmOk">Usa BPM</div></div></div>
+  <div class="card"><div class="about"><div class="name">Quando segnalare un taglio</div><div class="help">Se è lontano dal beat almeno di:</div></div>
+    <div class="tools"><div class="pick" id="tol-0">1 fotogramma</div><div class="pick" id="tol-1">2</div><div class="pick" id="tol-2">3</div></div></div>
+  <div id="foot"><div class="link" id="listen">Ritrova i beat da capo</div><div class="link" id="report">Copia rapporto tecnico</div><div id="version"></div><div class="link" id="check">Cerca aggiornamenti</div></div>
 </div>

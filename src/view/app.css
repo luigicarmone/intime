@@ -19,6 +19,7 @@ html, body { margin: 0; padding: 0; width: 100%; height: 100%; background-color:
 #source { display: flex; flex-direction: row; color: #a2a2ab; }
 #song { flex: 1 1 0; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 #bpm { flex-shrink: 0; margin-left: 12px; }
+#more { margin-left: 14px; }
 #answer { display: flex; flex-direction: row; align-items: center; margin: 8px 0 14px 0; }
 #words { flex: 1 1 0; min-width: 0; }
 #title { font-size: 24px; line-height: 29px; font-weight: 700; color: #ffffff; }
@@ -37,24 +38,27 @@ html, body { margin: 0; padding: 0; width: 100%; height: 100%; background-color:
 .nm { position: absolute; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: #ffffff; font-size: 11px; }
 
 .bar { display: flex; flex-direction: row; align-items: center; margin-top: 8px; }
+#legend { display: flex; flex-direction: row; }
 .key { display: flex; flex-direction: row; align-items: center; margin-right: 14px; color: #a2a2ab; font-size: 12px; }
 .dot { width: 8px; height: 8px; margin-right: 6px; border-radius: 4px; }
 .dot.ok { background-color: #5fdc9a; } .dot.ko { background-color: #ff9838; }
-#whole { margin-right: 0; }
-.sets { margin: 10px 0 8px 0; padding-top: 10px; border-top: 1px solid #34343a; }
+.bar .btn { margin: 0 0 0 6px; }
+#sets { margin: 10px 0 8px 0; padding-top: 10px; border-top: 1px solid #34343a; }
 .set { display: flex; flex-direction: row; align-items: center; margin-bottom: 6px; }
 .slim .cap { width: 84px; } .slim .pick { padding: 0 8px; }
 .seg { display: flex; flex-direction: row; flex-wrap: wrap; flex: 0 1 auto; }
 .pick { flex-shrink: 0; height: 26px; line-height: 26px; padding: 0 11px; margin: 0 2px 2px 0; border-radius: 6px; background-color: #28282c; color: #b9b9c1; white-space: nowrap; cursor: pointer; }
 .pick:hover { background-color: #34343a; }
 .pick.on { background-color: #474159; color: #ffffff; }
-.tabs { display: flex; flex-direction: row; margin-bottom: 8px; border-bottom: 1px solid #34343a; }
+#tabs { display: flex; flex-direction: row; margin-bottom: 8px; border-bottom: 1px solid #34343a; }
 .tab { padding: 5px 0 6px 0; margin-right: 20px; color: #a2a2ab; cursor: pointer; border-bottom: 2px solid #1c1c1f; }
 .tab.on { color: #ffffff; font-weight: 700; border-bottom-color: #7059ff; }
 
 #list { overflow-x: hidden; overflow-y: auto; }
 #root > #list { flex: 1 1 0; min-height: 0; }
 #root > #list.full { min-height: 150px; }
+/* A low panel scrolls as one page: a list scrolling inside a page that scrolls is a trap. */
+#root.short > #list { flex: 0 0 auto; overflow-y: visible; }
 #list:focus { outline: none; }
 .row { display: flex; flex-direction: row; align-items: center; height: 46px; margin-bottom: 4px; padding: 0 4px 0 12px; box-sizing: border-box; border-radius: 8px; background-color: #26262a; cursor: pointer; white-space: nowrap; }
 .row:hover { background-color: #2e2e33; }
@@ -71,13 +75,20 @@ html, body { margin: 0; padding: 0; width: 100%; height: 100%; background-color:
 .do { flex-shrink: 0; width: 86px; text-align: right; color: #a2a2ab; }
 .slim .film { display: none; } .slim .how { width: 118px; }
 .slim .btn.main { padding: 0 14px; }
-.slim .opt .name { width: 100%; margin-top: 6px; }
 .empty { padding: 10px 2px; color: #a2a2ab; }
 
-#foot { display: flex; flex-direction: row; margin-top: 8px; padding-top: 8px; border-top: 1px solid #34343a; }
-#version { color: #85858e; }
-#options { display: none; padding-top: 8px; }
-.opt { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; }
-.opt .btn, .opt .seg { margin-bottom: 6px; }
-.opt .name { width: 146px; flex-shrink: 0; color: #a2a2ab; }
-#bpmSlot input { width: 70px; margin-right: 6px; }
+/* Settings: a page of its own under the timeline, one card for each question. */
+#options { display: none; margin-top: 12px; }
+.card { display: flex; flex-direction: row; align-items: center; margin-bottom: 6px; padding: 10px 6px 10px 12px; border-radius: 8px; background-color: #26262a; }
+.about { flex: 1 1 0; min-width: 0; margin-right: 14px; }
+.name { font-weight: 700; }
+.help { margin-top: 1px; color: #a2a2ab; font-size: 12px; line-height: 16px; }
+.tools { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; flex-shrink: 0; }
+.card .btn { background-color: #3b3b42; } .card .btn:hover { background-color: #4b4b54; }
+.card .pick { margin-bottom: 0; background-color: #34343a; } .card .pick.on { background-color: #7059ff; }
+#songs .pick { max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
+#bpmSlot { margin-right: 6px; }
+#bpmSlot input { box-sizing: border-box; width: 64px; height: 26px; margin: 0; padding: 0 8px; background-color: #17171a; color: #ffffff; border: 1px solid #55555e; border-radius: 4px; }
+.slim .card { flex-direction: column; align-items: flex-start; } .slim .about { flex: 0 0 auto; margin: 0 0 8px 0; }
+#foot { display: flex; flex-direction: row; flex-wrap: wrap; margin-top: 12px; font-size: 12px; }
+#foot .link, #version { margin: 0 16px 4px 0; } #version { color: #85858e; white-space: nowrap; }

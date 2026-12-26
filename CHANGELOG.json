@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.4.1",
+    "notes": [
+      "Impostazioni rifatte: una schermata sola, con la timeline ingrandita sempre in vista per controllare i beat mentre li sposti.",
+      "Timeline: quando ingrandisci puoi scorrere avanti e indietro."
+    ]
+  },
+  {
     "version": "0.4.0",
     "notes": [
       "Premiere non si chiude più di continuo: la sequenza viene letta con una sola richiesta, e solo quando cambia.",

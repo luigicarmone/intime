@@ -121,7 +121,7 @@ export function startUi(host, env) {
     const audio = await decodeAudio(await host.readFile(song.path), (p) => step(p * 0.6));
     const r = await analyze(audio, (p) => step(0.6 + p * 0.4));
     if (dead || !S.song || S.song.path !== song.path) return;
-    if (r.error) { S.info = { ...S.info, wave: r.wave }; S.note = { title: "Non riesco a trovare il tempo", detail: `${r.error} Scrivi tu i BPM.`, kind: "bad" }; openOptions(true); editBpm(true); return; }
+    if (r.error) { S.info = { ...S.info, wave: r.wave }; S.note = { title: "Non riesco a trovare il tempo", detail: `${r.error} Scrivi tu i BPM.`, kind: "bad" }; openOptions(true); return; }
     S.info = { bpm: r.bpm, first: r.first, drift: r.drift, wave: r.wave };
     remember(); rejudge();
     if (S.marks !== "off") await putMarks(S.marks);
@@ -196,9 +196,10 @@ export function startUi(host, env) {
   function sentence() {
     if (S.progress !== null) return { title: "Ascolto la canzone…", detail: "Cerco dove cadono i beat." };
     if (S.note) return S.note;
+    if (open) return { title: "Impostazioni", detail: grid() ? "Le linee sulla timeline sono i beat: devono cadere sui colpi della canzone." : "" };
     if (!S.seq) return { title: "Apri una sequenza", detail: "In Time controlla la sequenza aperta in Premiere." };
     if (!S.song) return { title: "Metti la canzone sulla timeline", detail: "Trascinala su una traccia audio: WAV, AIFF o MP3." };
-    if (!grid()) return { title: "Scrivi i BPM della canzone", detail: "Oppure apri Impostazioni e premi Riascolta." };
+    if (!grid()) return { title: "Scrivi i BPM della canzone", detail: "Li trovi e li cambi in Impostazioni." };
     const q = S.sum, by = off().length - fixable().length;
     if (!S.seq.video.some((t) => t.items.length)) return { title: "Non ci sono ancora clip video", detail: "Monta i primi tagli: li controllo da solo." };
     if (!q.all) return { title: "Non ci sono ancora tagli", detail: "Appena tagli il video li controllo da solo." };
@@ -244,6 +245,7 @@ export function startUi(host, env) {
     marked = row;
     if (!row) return;
     row.className = "row on";
+    if (/short/.test(root.className)) return;
     const top = i * ROW, h = box.clientHeight;
     if (top < box.scrollTop || top + ROW > box.scrollTop + h) box.scrollTop = Math.max(0, top - h / 2);
   }
@@ -256,7 +258,7 @@ export function startUi(host, env) {
   function draw() {
     const g = grid(), w = $("lane").clientWidth;
     if (!g || !S.seq || !w) return;
-    const cuts = mine(), key = JSON.stringify([w, S.seq, g, S.zoom, S.sel, S.div, cuts.map((c) => c.off), !!S.info.wave]);
+    const cuts = mine(), key = JSON.stringify([w, S.seq, g, S.zoom, S.sel, open || S.div, cuts.map((c) => c.off), !!S.info.wave]);
     if (key === drawn) return;
     drawn = key; W = w;
     const tracks = S.seq.video.filter((t) => t.items.length).slice(0, 4).reverse(), lane = tracks.length > 1 ? 24 : 38, tops = new Map(tracks.map((t, i) => [t.index, 8 + i * (lane + 2)]));
@@ -290,7 +292,7 @@ export function startUi(host, env) {
     }
     shape("#1f6f69", wave); shape("#39c4b4", bass);
     // The beats, over clips and song: the strong ones stand out. When they would be too close, only the strong ones.
-    const beat = 60 / g.bpm * k, thin = [], strong = [], div = S.div === "half" && beat >= 18 ? "half" : S.div !== "bar" && beat >= 9 ? "beat" : beat * 4 >= 9 ? "bar" : null;
+    const beat = 60 / g.bpm * k, thin = [], strong = [], div = S.div === "half" && beat >= 18 ? "half" : (open || S.div !== "bar") && beat >= 9 ? "beat" : beat * 4 >= 9 ? "bar" : null;
     if (div) for (const l of lines(g, t0, t1, div)) (Math.abs(l.beat / 4 - Math.round(l.beat / 4)) < 1e-6 ? strong : thin).push([(l.t - t0) * k - 0.5, 0, 1, H]);
     const veil = (o, bars) => { if (bars.length) { shape("#ffffff", bars); out.push(out.pop().replace("<path", `<path fill-opacity="${o}"`)); } };
     veil(0.13, thin); veil(0.32, strong);
@@ -305,44 +307,48 @@ export function startUi(host, env) {
     put("names", names.join(""));
   }
 
-  let open = false;
-  function openOptions(v) { open = v; show("options", v, "block"); text("more", v ? "Chiudi impostazioni" : "Impostazioni"); }
-
-  let editing = false;
-  // The number field exists only while it is used: UXP draws native fields above everything else.
-  function editBpm(on) {
-    if (on === editing) return;
-    editing = on;
-    $("bpmSlot").textContent = "";
+  // Settings take the place of the list, under the timeline, which gets close enough to see lines and hits.
+  let open = false, before = null;
+  function openOptions(on) {
+    if (on === open) return;
+    open = on; S.note = null; $("bpmSlot").textContent = "";
     if (on) {
+      before = S.zoom;
+      if (grid()) { const c = S.cuts.find((x) => x.id === S.sel); centre(c ? c.ticks / TICKS : (range()[0] + range()[1]) / 2, 360 / S.info.bpm); }
+      // The number field exists only here: UXP draws native fields above everything else.
       const f = document.createElement("input");
-      f.type = "text"; f.id = "bpmField"; f.value = grid() ? comma(S.info.bpm) : "";
+      f.type = "text"; f.id = "bpmField";
       f.addEventListener("keydown", (e) => { if (e.key === "Enter") useBpm(); });
       $("bpmSlot").appendChild(f);
-    }
+      fieldBpm = null;
+    } else S.zoom = before;
     paint();
   }
+  let fieldBpm = null;                        // what the field was filled with: what is being typed stays
   function useBpm() {
     const v = parseFloat($("bpmField").value.replace(",", "."));
     if (!(v >= 30 && v <= 300)) { S.note = { title: "BPM non validi", detail: "Scrivi un numero tra 30 e 300.", kind: "bad" }; return paint(); }
-    editBpm(false); setInfo({ bpm: v });
+    setInfo({ bpm: v });
   }
 
   function paint() {
     if (dead) return;
     const g = grid(), s = sentence(), n = g ? fixable().length : 0, w = root.clientWidth, ok = !!g && !!S.seq;
-    const size = w < 460 ? "slim" : "";
+    const size = `${w < 460 ? "slim" : ""} ${root.clientHeight < 600 ? "short" : ""}`.trim();
     if (root.className !== size) root.className = size;
-    text("song", S.song ? base(S.song.path) : ""); show("source", !!S.song);
-    text("bpm", g ? `${comma(g.bpm)} BPM` : ""); text("bpmEdit", editing ? "Annulla" : "Scrivi i BPM"); show("songRow", S.songs.length > 1);
-    show("bpmOk", editing, "block"); show("halve", !!g && !editing, "block"); show("double", !!g && !editing, "block");
+    text("song", S.song ? base(S.song.path) : ""); 
+    text("bpm", g ? `${comma(g.bpm)} BPM` : ""); show("more", !open, "block"); show("done", open, "block");
+    if (open && fieldBpm !== (g ? g.bpm : 0)) { fieldBpm = g ? g.bpm : 0; $("bpmField").value = g ? comma(g.bpm) : ""; }
+    show("halve", !!g, "block"); show("double", !!g, "block"); show("options", open, "block"); show("cardSong", S.songs.length > 1); show("cardShift", !!g); show("cardBpm", !!S.song); show("listen", !!S.song, "block");
+    put("songs", S.songs.map((x, i) => `<div class="pick${x === S.song ? " on" : ""}" data-song="${i}">${esc(base(x.path))}</div>`).join(""));
     text("title", s.title); text("detail", s.detail || ""); show("detail", !!s.detail, "block");
     if ($("title").className !== (s.kind || "")) $("title").className = s.kind || "";
-    const shift = ok && !!S.sum.shift && !S.note && !S.busy;
-    show("fixAll", n > 0 && !S.busy, "block"); text("fixAll", n === 1 ? "Correggilo" : n === off().length ? "Correggili tutti" : `Correggine ${n}`);
+    const shift = ok && !open && !!S.sum.shift && !S.note && !S.busy;
+    show("fixAll", n > 0 && !S.busy && !open, "block"); text("fixAll", n === 1 ? "Correggilo" : n === off().length ? "Correggili tutti" : `Correggine ${n}`);
     show("gridMove", shift, "block");
     paintWork();
-    show("view", ok, "block"); $("list").className = ok ? "full" : "";
+    show("view", ok, "block"); $("list").className = ok ? "full" : ""; show("list", !open, "block"); show("sets", !open, "block"); show("tabs", !open); show("legend", !open);
+    for (const id of ["panBack", "panFwd", "whole"]) show(id, !!S.zoom, "block");
     for (const [id, k] of [["marksOff", "off"], ["marksBar", "bar"], ["marksBeat", "beat"]]) pick(id, S.marks === k);
     for (const d of ["bar", "beat", "half"]) pick("div-" + d, S.div === d);
     for (const t of [0, 1, 2]) pick("tol-" + t, S.tol === t);
@@ -368,9 +374,9 @@ export function startUi(host, env) {
   on("showOff", () => { S.all = false; paint(); }); on("showAll", () => { S.all = true; paint(); });
   within("list", (d) => { const one = d("fix"), c = shown[one || d("i")]; if (!c) return false; if (one) fix([c]); else go(c); return true; });
   $("list").addEventListener("keydown", (e) => { const d = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (d) { e.preventDefault(); step(d); } });
-  on("bpmEdit", () => editBpm(!editing)); on("bpmOk", useBpm);
-  on("halve", () => { editBpm(false); setInfo({ bpm: S.info.bpm / 2 }); }); on("double", () => { editBpm(false); setInfo({ bpm: S.info.bpm * 2 }); });
-  on("listen", () => { editBpm(false); listen(); });
+  on("bpmOk", useBpm);
+  on("halve", () => { setInfo({ bpm: S.info.bpm / 2 }); }); on("double", () => { setInfo({ bpm: S.info.bpm * 2 }); });
+  on("listen", () => { listen(); });
   on("whole", () => { S.zoom = null; paint(); });
   for (const [id, k] of [["marksOff", "off"], ["marksBar", "bar"], ["marksBeat", "beat"]]) on(id, () => job(() => putMarks(k)));
   for (const d of ["bar", "beat", "half"]) on("div-" + d, () => { S.div = d; S.note = null; store.set("intime.div", d); rejudge(); });
@@ -385,8 +391,10 @@ export function startUi(host, env) {
     if (!p) { S.note = { title: "Lì non c'è la canzone", detail: "Porta il playhead su un colpo della canzone e riprova.", kind: "bad" }; return paint(); }
     if (grid()) setInfo({ first: t - p.start + p.in });
   });
-  on("songSwap", () => { const i = S.songs.findIndex((s) => s.path === S.song.path); S.note = null; pickSong(S.songs[(i + 1) % S.songs.length]); });
-  on("more", () => openOptions(!open));
+  within("songs", (d) => { const x = S.songs[d("song")]; if (!x || S.busy) return false; S.note = null; pickSong(x); if (!grid()) listen(); return true; });
+  on("more", () => openOptions(true)); on("done", () => openOptions(false));
+  const pan = (dir) => { if (!S.zoom) return; const [a, b] = S.zoom, h = (b - a) / 2; centre((a + b) / 2 + dir * h, h); paint(); };
+  on("panBack", () => pan(-1)); on("panFwd", () => pan(1));
   $("lane").addEventListener("click", (e) => {
     if (!S.seq || S.busy) return;
     const x = e.clientX - $("lane").getBoundingClientRect().left, [t0, t1] = range(), t = t0 + x / W * (t1 - t0);
@@ -450,7 +458,8 @@ export function startUi(host, env) {
   const unwatch = host.watch(changed);
   root.addEventListener("pointerenter", changed);
   // Costs nothing to Premiere: it only notices that the panel was opened or resized.
-  const timer = setInterval(() => { if (!visible()) return; if (stale) read(); if (grid() && $("lane").clientWidth !== W) paint(); }, 500);
+  let tall = 0;
+  const timer = setInterval(() => { if (!visible()) return; if (stale) read(); if (grid() && ($("lane").clientWidth !== W || root.clientHeight !== tall)) { tall = root.clientHeight; paint(); } }, 500);
   paint(); look(false);
   if (env.updatedFrom && env.seenUpdate) env.seenUpdate();
   return { S, stop() { dead = true; clearInterval(timer); unwatch(); style.remove(); root.innerHTML = ""; } };
