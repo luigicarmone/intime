@@ -17,8 +17,8 @@ INSTALLARE SU WINDOWS (una volta sola)
 4. Apri Premiere e un progetto con una sequenza, poi vai in
    Finestra > Plug-in UXP > In Time
    (in inglese: Window > UXP Plugins > In Time)
-5. Allarga il pannello, o aggancialo a una colonna: se è piccolo l'elenco
-   dei tagli resta nascosto sotto.
+5. Allarga il pannello, o aggancialo a una colonna: più è grande, più
+   sono grandi le immagini.
 
 Se il doppio clic non fa niente: apri Creative Cloud, aggiornalo e riprova.
 Su Mac i passaggi sono gli stessi.
@@ -29,16 +29,21 @@ USARLO
 
 1. Metti la canzone su una traccia audio della sequenza (WAV, AIFF o MP3).
    In Time la ascolta e trova i beat da solo.
-2. Guarda la timeline del pannello: i tagli ARANCIONI sono fuori tempo,
-   quelli VERDI no. Clicca un taglio per andarci con il playhead.
-3. "Correggili tutti" li porta sul beat, "Correggi" ne sposta uno.
+2. Il pannello mostra un taglio fuori tempo alla volta: a sinistra il
+   fotogramma che esce, a destra quello che entra, e di quanti
+   fotogrammi sei in anticipo o in ritardo. Con le frecce passi agli
+   altri. In basso c'è una barra per ogni taglio: GIALLA = da spostare.
+3. "Sposta sul beat" sistema quel taglio, "Spostali tutti" li sistema
+   in un colpo. Quando è tutto a tempo il pannello diventa VERDE.
    Per annullare: Ctrl+Z in Premiere (Cmd+Z su Mac).
    Finché non li premi, il montaggio non viene toccato.
-4. Se vuoi, metti i beat sul righello di Premiere come marker:
+4. Se vuoi, in Impostazioni metti i beat sul righello come marker:
    ROSSO = un beat ogni 4, BLU = gli altri beat.
 
-Se i beat sono fuori posto: Impostazioni, poi scrivi i BPM o metti il
-primo beat dov'è il playhead.
+Se i beat sono fuori posto: Impostazioni, poi spostali un po' alla volta,
+mettine uno dov'è il playhead o scrivi i BPM.
+Le immagini sono quelle del file originale, senza colore né effetti. Se un
+formato non si può mostrare vedi solo il nome: il resto funziona uguale.
 
 
 AGGIORNARLO
@@ -51,8 +56,9 @@ COSA CONTROLLARE IN QUESTA PROVA
 
 1. Premiere resta aperto senza bloccarsi?
 2. I beat sono al posto giusto?
-3. "Correggili tutti": i tagli vanno sul beat? Ctrl+Z annulla?
-4. Si capisce tutto senza queste istruzioni?
+3. "Spostali tutti": i tagli vanno sul beat? Ctrl+Z annulla?
+4. Vedi le immagini delle clip? Se no, che formato di video usi?
+5. Si capisce tutto senza queste istruzioni?
 
 
 SE QUALCOSA NON VA

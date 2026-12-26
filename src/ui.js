@@ -1,4 +1,5 @@
-// The panel: tempo, how the edit stands, a timeline like Premiere's with the cuts that are off, and the list of cuts.
+// The panel: one cut at a time, with the frame that goes out, the one that comes in and how far the beat is;
+// below, all the cuts. Settings show a timeline to put the beats in the right place.
 // Nothing moves on its own: the page is written only when something has changed, and Premiere is
 // asked one thing at a time (see host/premiere.js).
 import { decodeAudio } from "./core/decode.js";
@@ -7,11 +8,12 @@ import { TICKS, lines, position, findCuts, judge, planFixes, summary, timecode }
 import { checkUpdate, downloadUpdate } from "./update.js";
 import html from "./view/app.html";
 import css from "./view/app.css";
+import { picture } from "./view/picture.js";
 import RELEASES from "../CHANGELOG.json";
 
 const $ = (id) => document.getElementById(id);
 export const VERSION = RELEASES[0].version;
-const QUIET = 700, ROWS = 300, ROW = 50, WAVE = 58, FILM = 5;
+const QUIET = 700, WAVE = 58, INK = "#03190c";
 const store = { get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* only a convenience */ } } };
 const base = (p) => p.split(/[\\/]/).pop();
 const many = (n, one, more) => `${n} ${n === 1 ? one : more}`;
@@ -32,7 +34,7 @@ export function startUi(host, env) {
   const S = {
     seq: null, sig: "", songs: [], song: null, info: null,   // info: { bpm, first, drift, wave }
     cuts: [], sum: summary([]), hard: new Map(),      // hard: cut id -> why it can't be moved
-    all: false, sel: null, div: ["bar", "half"].find((d) => d === store.get("intime.div")) || "beat", tol: Number(store.get("intime.tol")) || 0,
+    sel: null, at: 0, div: ["bar", "half"].find((d) => d === store.get("intime.div")) || "beat", tol: Number(store.get("intime.tol")) || 0,
     marks: "off", busy: false, progress: null, note: null, zoom: null, tried: new Set(), errors: [], timing: 0,
   };
   const visible = () => root.clientWidth > 0 && !document.hidden;
@@ -40,8 +42,8 @@ export function startUi(host, env) {
   const mine = () => S.cuts.filter((c) => !c.border);
   const off = () => mine().filter((c) => c.off);
   const fixable = () => off().filter((c) => !S.hard.has(c.id));
+  const chosen = () => S.cuts.find((c) => c.id === S.sel);
   const tc = (ticks) => timecode(Math.round(ticks / S.seq.tpf) + (S.seq.zero || 0), TICKS / S.seq.tpf, S.seq.drop);
-
 
   // ---- one job at a time ----------------------------------------------------------------------
   // note: { title, detail, kind } takes the place of the usual sentence until something changes.
@@ -89,10 +91,11 @@ export function startUi(host, env) {
   }
   async function setSeq(seq) {
     const other = !seq || !S.seq || seq.id !== S.seq.id, path = !other && S.song ? S.song.path : null;
-    S.seq = seq; S.sig = JSON.stringify(seq); S.note = null;
+    if (other) { S.sel = null; S.at = 0; }
+    S.seq = seq; S.sig = JSON.stringify(seq); S.note = S.done = null;
     S.songs = seq ? findSongs(seq) : [];
     pickSong(S.songs.find((s) => s.path === path) || S.songs[0] || null);
-    if (other) { S.sel = null; S.zoom = null; S.marks = seq && (await host.markerCount()) ? store.get("intime.marks") || "beat" : "off"; }
+    if (other) { S.zoom = null; S.marks = seq && (await host.markerCount()) ? store.get("intime.marks") || "beat" : "off"; }
   }
   function pickSong(song) {
     if (!song || !S.song || song.path !== S.song.path) S.info = song ? recall(song.path) : null;
@@ -102,15 +105,19 @@ export function startUi(host, env) {
   function rejudge() {
     const g = grid();
     S.cuts = g && S.seq ? judge(g, findCuts(S.seq.video, S.seq.tpf), S.seq.tpf, S.div, S.tol) : [];
-    if (S.sel && !S.cuts.some((c) => c.id === S.sel)) S.sel = null;
     S.hard = new Map(S.cuts.length ? planFixes(S.cuts.filter((c) => c.off), S.seq.tpf).refused.map((r) => [r.cut.id, r.why]) : []);
     S.sum = summary(mine());
+    // There is always a cut on show: the same one, or the first to be moved from there on.
+    if (!mine().some((c) => c.id === S.sel)) {
+      const l = off().length ? off() : mine(), c = l.find((x) => x.ticks >= S.at) || l[0];
+      S.sel = c ? c.id : null; if (c) S.at = c.ticks;
+    }
     paint();
   }
   // The grid has changed: cuts are judged again, and the markers on the timeline follow.
   const setInfo = (change) => job(async () => {
     S.info = { first: S.song.parts[0].in, drift: 0, ...S.info, ...change };
-    S.note = null; remember(); rejudge();
+    S.note = S.done = null; remember(); rejudge();
     if (S.marks !== "off") await putMarks(S.marks);
   });
 
@@ -138,10 +145,9 @@ export function startUi(host, env) {
       return;
     }
     const undo = r.undoSteps > 1 ? `Per annullare premi ${r.undoSteps} volte Cmd+Z in Premiere (Ctrl+Z su Windows).` : "Per annullare: Cmd+Z in Premiere (Ctrl+Z su Windows).";
-    S.note = {
-      title: trims.length === 1 ? "1 taglio corretto" : `${trims.length} tagli corretti`, kind: refused.length ? "" : "good",
-      detail: [undo, refused.length ? `${many(refused.length, "taglio lasciato", "tagli lasciati")} com'era: ${why(refused)}` : "", blind ? "Ci sono transizioni: controlla che siano rimaste al loro posto." : ""].filter(Boolean).join(" "),
-    };
+    S.done = `${trims.length === 1 ? "Taglio spostato" : `${trims.length} tagli spostati`}. ${undo}${blind ? " Ci sono transizioni: controlla che siano rimaste al loro posto." : ""}`;
+    paint();
+    if (trims.length === 1 && chosen() && chosen().off) await host.seek(chosen().ticks);      // on to the next one
   });
   const why = (refused) => [...new Set(refused.map((r) => r.why))].join("; ") + ".";
 
@@ -166,19 +172,17 @@ export function startUi(host, env) {
   }
 
   const go = (c) => job(async () => {
-    S.sel = c.id;
+    S.sel = c.id; S.at = c.ticks; S.note = S.done = null;
     if (S.zoom) { const t = c.ticks / TICKS, h = (S.zoom[1] - S.zoom[0]) / 2; if (t < S.zoom[0] + h / 4 || t > S.zoom[1] - h / 4) centre(t, h); }
     paint();
     await host.seek(c.ticks);
   });
-  const listed = () => (S.all ? mine() : off());
-  // From the selected cut, or from the start: the next one of the list.
+  // The next cut to be moved; when there are none, simply the next cut. After the last comes the first.
   function step(dir) {
-    const l = listed(), from = S.cuts.find((c) => c.id === S.sel);
+    const l = off().length ? off() : mine(), i = l.findIndex((c) => c.id === S.sel);
     if (!l.length) return;
-    const i = l.findIndex((c) => c.id === S.sel);
-    const to = i >= 0 ? l[i + dir] : from ? (dir > 0 ? l.find((c) => c.ticks >= from.ticks) : [...l].reverse().find((c) => c.ticks <= from.ticks)) : l[dir > 0 ? 0 : l.length - 1];
-    if (to) go(to);
+    const after = l.findIndex((c) => c.ticks > S.at), to = i >= 0 ? i + dir : dir > 0 ? after : (after < 0 ? l.length : after) - 1;
+    go(l[(to + l.length) % l.length]);
   }
   function centre(t, half) {
     const end = Math.max(1, S.seq.end / TICKS);
@@ -200,54 +204,54 @@ export function startUi(host, env) {
     if (!S.seq) return { title: "Apri una sequenza", detail: "In Time controlla la sequenza aperta in Premiere." };
     if (!S.song) return { title: "Metti la canzone sulla timeline", detail: "Trascinala su una traccia audio: WAV, AIFF o MP3." };
     if (!grid()) return { title: "Scrivi i BPM della canzone", detail: "Li trovi e li cambi in Impostazioni." };
-    const q = S.sum, by = off().length - fixable().length;
     if (!S.seq.video.some((t) => t.items.length)) return { title: "Non ci sono ancora clip video", detail: "Monta i primi tagli: li controllo da solo." };
-    if (!q.all) return { title: "Non ci sono ancora tagli", detail: "Appena tagli il video li controllo da solo." };
-    if (!q.off) return { title: q.all === 1 ? "Il taglio è a tempo" : `Tutti i ${q.all} tagli sono a tempo`, detail: unsteady(), kind: "good" };
-    return {
-      title: `${many(q.off, "taglio", "tagli")} fuori tempo`,
-      detail: q.shift ? `Quasi tutti sono ${q.shift > 0 ? "in ritardo" : "in anticipo"} di ${many(Math.abs(q.shift), "fotogramma", "fotogrammi")}: forse sono i beat a essere spostati.`
-        : [`${q.all === q.off ? "" : q.all - q.off === 1 ? "L'altro è a posto. " : `Gli altri ${q.all - q.off} sono a posto. `}Il peggiore sbaglia di ${many(q.worst, "fotogramma", "fotogrammi")}.`, by ? `${by} da fare a mano.` : "", unsteady()].filter(Boolean).join(" "),
-    };
+    if (!S.sum.all) return { title: "Non ci sono ancora tagli", detail: "Appena tagli il video li controllo da solo." };
+    return null;
   }
-  const unsteady = () => (S.info.drift > 0.03 ? "La canzone non ha un ritmo costante: controlla a orecchio." : "");
   function paintWork() { show("work", S.progress !== null, "block"); $("prog").style.width = Math.round((S.progress || 0) * 100) + "%"; }
 
-  // Frames as a strip of film: the green one is the beat, the orange one is where the cut is now.
-  function film(delta) {
-    let h = "";
-    for (let i = -FILM; i <= FILM; i++) {
-      const at = Math.max(-FILM, Math.min(FILM, delta));
-      h += `<div class="${i === 0 ? "beat" : i === at ? "cut" : i * at > 0 && Math.abs(i) < Math.abs(at) ? "gap" : ""}"></div>`;
+  const pics = [picture($("picOut")), picture($("picIn"))];
+  const svg = (w, h, inside, cls = "") => `<svg xmlns="http://www.w3.org/2000/svg" class="${cls}" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${inside}</svg>`;
+  const rect = (x, y, w, h, fill) => `<rect x="${+x.toFixed(1)}" y="${y}" width="${+Math.max(0.5, w).toFixed(1)}" height="${h}" fill="${fill}"/>`;
+
+  // The cut on show: its two frames, the verdict, and the film around the beat.
+  function paintCut() {
+    const c = chosen(), half = S.seq.tpf / 2, n = Math.abs(c.delta), hard = c.off && S.hard.get(c.id);
+    // The last frame of one clip and the first of the other, taken at half their duration to be sure of which one.
+    pics[0].show(c.left, c.left && (c.left.in + (c.ticks - half - c.left.start) * c.left.speed) / TICKS);
+    pics[1].show(c.right, c.right && (c.right.in + half * c.right.speed) / TICKS);
+    text("nameOut", c.left ? c.left.name : "vuoto"); text("nameIn", c.right ? c.right.name : "vuoto");
+    text("verdict", n ? `${many(n, "fotogramma", "fotogrammi")} in ${c.delta > 0 ? "ritardo" : "anticipo"}` : "È sul beat");
+    $("verdict").className = c.off ? "" : "good";
+    text("tc", `${tc(c.ticks)}${new Set(S.cuts.map((x) => x.track)).size > 1 ? `, V${c.track + 1}` : ""}`);
+    show("why", !!hard, "block"); text("why", hard ? `Da spostare a mano: ${hard}.` : "");
+    const free = c.off && !hard && !S.busy;
+    text("move", c.off ? (hard ? "Non posso spostarlo io" : "Sposta sul beat") : "A posto"); $("move").className = free || (c.off && !hard) ? "btn main" : "btn main idle";
+    // Film: each cell is a frame. Yellow = the frame the beat falls on; the white line is the cut.
+    const w = $("film").clientWidth, side = Math.min(12, Math.max(6, n + 2)), cells = side * 2 + 1, at = Math.max(-side, Math.min(side + 1, c.delta)), k = w / cells;
+    if (!w) return;
+    let h = rect(0, 0, w, 50, "#000000");
+    for (let i = 0; i < cells; i++) {
+      const x = i * k + 1, f = i - side;
+      h += rect(x, 9, k - 2, 32, f < at ? "#565656" : "#a3a3a3") + rect(x + k / 2 - 3, 3, 4, 3, "#4a4a4a") + rect(x + k / 2 - 3, 44, 4, 3, "#4a4a4a");
+      if (!f) h += `<rect x="${(x + 1).toFixed(1)}" y="10" width="${(k - 4).toFixed(1)}" height="30" fill="none" stroke="#ffd43b" stroke-width="3"/>`;
     }
-    return `<div class="film">${h}</div>`;
+    h += rect((side + at) * k - 1.5, 0, 3, 50, "#ffffff");
+    const label = (cls, x, t) => `<div class="lb ${cls}" style="left:${Math.round(Math.max(24, Math.min(w - 24, x)))}px">${t}</div>`;
+    put("film", label("beat", (side + 0.5) * k, "beat") + svg(w, 50, h, "svg") + label("cut", (side + at) * k, "taglio"));
   }
-  // The list is written in one go; choosing a row only changes its class, so the scroll stays where it is.
-  let listKey = "", shown = [], marked = null;
-  function paintList() {
-    const list = grid() ? listed() : [], layers = new Set(S.cuts.map((c) => c.track)).size > 1;
-    const key = JSON.stringify([S.all, !!grid(), layers, S.seq && [S.seq.zero, S.seq.drop], list.map((c) => [c.id, c.delta, c.off, c.left && c.left.name, c.right && [c.right.end, c.right.name], S.hard.get(c.id)])]);
-    const box = $("list");
-    if (key !== listKey) {
-      listKey = key; shown = list.slice(0, ROWS); marked = null;
-      box.innerHTML = shown.map((c, i) => {
-        const n = Math.abs(c.delta), no = c.off && S.hard.get(c.id), len = c.right ? `, dura ${comma((c.right.end - c.right.start) / TICKS, 1)} s` : "";
-        const who = c.left && c.right ? `${esc(c.left.name)} › ${esc(c.right.name)}` : c.right ? `Inizio di ${esc(c.right.name)}` : `Fine di ${esc(c.left.name)}`;
-        return `<div class="row" data-i="${i}"><div class="who"><div class="clip">${who}</div><div class="tc">${no ? `A mano: ${esc(no)}` : `${tc(c.ticks)}${layers ? ` su V${c.track + 1}` : ""}${len}`}</div></div>`
-          + `<div class="how"><div class="${c.off ? "ko" : "ok"}">${n ? `${many(n, "fotogramma", "fotogrammi")} ${c.delta > 0 ? "dopo" : "prima"}` : "a tempo"}</div>${film(c.delta)}</div>`
-          + `<div class="do">${!c.off || no ? "" : `<div class="btn" data-fix="${i}">Correggi</div>`}</div></div>`;
-      }).join("") + (list.length > ROWS ? `<div class="empty">E altri ${list.length - ROWS} tagli: li vedi nella timeline qui sopra.</div>` : "")
-        + (!list.length && grid() && mine().length ? `<div class="empty">Niente da correggere.</div>` : "");
-    }
-    const i = shown.findIndex((c) => c.id === S.sel), row = i < 0 ? null : box.children[i];
-    if (row === marked) return;
-    if (marked) marked.className = "row";
-    marked = row;
-    if (!row) return;
-    row.className = "row on";
-    if (/short/.test(root.className)) return;
-    const top = i * ROW, h = box.clientHeight;
-    if (top < box.scrollTop || top + ROW > box.scrollTop + h) box.scrollTop = Math.max(0, top - h / 2);
+
+  // All the cuts, one bar each: the taller, the farther from the beat.
+  const barWidth = (w, n) => Math.min(28, w / n);
+  function paintBand() {
+    const q = S.sum, l = mine(), w = $("bars").clientWidth, n = fixable().length, k = barWidth(w, l.length), gap = k > 6 ? 3 : k > 3 ? 1 : 0, good = !q.off;
+    if (w) put("bars", svg(w, 34, l.map((c, i) => { const h = c.off ? 14 + Math.round(20 * Math.abs(c.delta) / q.worst) : 9; return rect(i * k, 34 - h, k - gap, h, c.id === S.sel ? "#ffffff" : good ? INK : c.off ? "#ffd43b" : "#565656"); }).join("")));
+    $("band").className = good ? "good" : "";
+    const wobbly = S.info.drift > 0.03 ? " La canzone non ha un ritmo costante: controlla a orecchio." : "", shift = !!q.shift && !S.done;
+    text("total", S.done || (good ? `Tutto a tempo: ${many(q.all, "taglio", "tagli")}.${wobbly}`
+      : shift ? `Quasi tutti sono in ${q.shift > 0 ? "ritardo" : "anticipo"} di ${many(Math.abs(q.shift), "fotogramma", "fotogrammi")}: forse sono i beat fuori posto.`
+        : `${many(q.all, "taglio", "tagli")}, ${q.off} da spostare.${wobbly}`));
+    show("fixAll", n > 0, "block"); text("fixAll", n === q.off ? "Spostali tutti" : `Spostane ${n}`); show("gridMove", shift, "block");
   }
   const put = (id, h) => { const el = $(id); if (el.__h !== h) { el.__h = h; el.innerHTML = h; } };
 
@@ -277,9 +281,9 @@ export function startUi(host, env) {
         const x = Math.max(0, (it.start / TICKS - t0) * k), e = Math.min(W, (it.end / TICKS - t0) * k);
         if (e <= x) return;
         (j % 2 ? a : b).push([x, y, Math.max(0.5, e - x - 1), lane]);
-        if (e - x > 46) names.push(`<div class="nm" style="left:${Math.round(x) + 7}px;top:${20 + y + (lane - 16) / 2}px;width:${Math.round(e - x) - 14}px;height:16px;line-height:16px">${esc(it.name)}</div>`);
+        if (e - x > 46) names.push(`<div class="cn" style="left:${Math.round(x) + 7}px;top:${20 + y + (lane - 16) / 2}px;width:${Math.round(e - x) - 14}px;height:16px;line-height:16px">${esc(it.name)}</div>`);
       });
-      shape("#6450d8", a); shape("#5443ba", b);
+      shape("#5a5a5a", a); shape("#474747", b);
     }
     const v = S.info.wave, wave = [], bass = [];
     if (v) for (const p of S.song.parts) for (let x = Math.max(0, Math.floor((p.start - t0) * k)); x < Math.min(W, (p.end - t0) * k); x++) {
@@ -290,7 +294,7 @@ export function startUi(host, env) {
       if (h > 0.5) wave.push([x, song + (WAVE - h) / 2, 1, h]);
       if (l > 0.5) bass.push([x, song + (WAVE - l) / 2, 1, l]);
     }
-    shape("#1f6f69", wave); shape("#39c4b4", bass);
+    shape("#5f5325", wave); shape("#d9b634", bass);
     // The beats, over clips and song: the strong ones stand out. When they would be too close, only the strong ones.
     const beat = 60 / g.bpm * k, thin = [], strong = [], div = S.div === "half" && beat >= 18 ? "half" : (open || S.div !== "bar") && beat >= 9 ? "beat" : beat * 4 >= 9 ? "bar" : null;
     if (div) for (const l of lines(g, t0, t1, div)) (Math.abs(l.beat / 4 - Math.round(l.beat / 4)) < 1e-6 ? strong : thin).push([(l.t - t0) * k - 0.5, 0, 1, H]);
@@ -298,20 +302,20 @@ export function startUi(host, env) {
     veil(0.13, thin); veil(0.32, strong);
     const at = (c) => (c.ticks / TICKS - t0) * k, seen = cuts.filter((c) => at(c) >= -1 && at(c) <= W + 1 && tops.has(c.track)), sel = cuts.find((c) => c.id === S.sel);
     const bad = seen.filter((c) => c.off), mid = (c) => [at(c) - 0.5, tops.get(c.track)];
-    shape("#ff9838", bad.map((c) => [at(c) - 1.5, tops.get(c.track), 2, H - tops.get(c.track)]));
+    shape("#ffd43b", bad.map((c) => [at(c) - 1.5, tops.get(c.track), 2, H - tops.get(c.track)]));
     if (sel) shape("#ffffff", [[at(sel) - 1.5, 0, 2, H]]);
-    dots("#5fdc9a", seen.filter((c) => !c.off).map(mid), 2.5); dots("#ff9838", bad.map(mid), 4);
+    dots("#58d68d", seen.filter((c) => !c.off).map(mid), 2.5); dots("#ffd43b", bad.map(mid), 4);
     if (sel && tops.has(sel.track)) dots("#ffffff", [mid(sel)], 4);
     $("strip").style.height = H + "px";
     $("strip").innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${out.join("")}</svg>`;
     put("names", names.join(""));
   }
 
-  // Settings take the place of the list, under the timeline, which gets close enough to see lines and hits.
+  // Settings take the place of everything else. Their timeline gets close enough to see lines and hits.
   let open = false, before = null;
   function openOptions(on) {
     if (on === open) return;
-    open = on; S.note = null; $("bpmSlot").textContent = "";
+    open = on; S.note = S.done = null; root.scrollTop = 0; $("bpmSlot").textContent = "";
     if (on) {
       before = S.zoom;
       if (grid()) { const c = S.cuts.find((x) => x.id === S.sel); centre(c ? c.ticks / TICKS : (range()[0] + range()[1]) / 2, 360 / S.info.bpm); }
@@ -321,7 +325,7 @@ export function startUi(host, env) {
       f.addEventListener("keydown", (e) => { if (e.key === "Enter") useBpm(); });
       $("bpmSlot").appendChild(f);
       fieldBpm = null;
-    } else S.zoom = before;
+    } else { S.zoom = before; for (const ms of [150, 600]) setTimeout(paint, ms); }      // the videos are back in view
     paint();
   }
   let fieldBpm = null;                        // what the field was filled with: what is being typed stays
@@ -333,29 +337,29 @@ export function startUi(host, env) {
 
   function paint() {
     if (dead) return;
-    const g = grid(), s = sentence(), n = g ? fixable().length : 0, w = root.clientWidth, ok = !!g && !!S.seq;
-    const size = `${w < 460 ? "slim" : ""} ${root.clientHeight < 600 ? "short" : ""}`.trim();
+    const g = grid(), s = sentence(), w = root.clientWidth, low = root.clientHeight < 560, ok = !!g && !!S.seq, cut = ok && !open && S.progress === null && !!chosen();
+    const size = low && w >= 640 ? "wide" : w < 460 ? "slim" : "";
     if (root.className !== size) root.className = size;
-    text("song", S.song ? base(S.song.path) : ""); 
-    text("bpm", g ? `${comma(g.bpm)} BPM` : ""); show("more", !open, "block"); show("done", open, "block");
-    if (open && fieldBpm !== (g ? g.bpm : 0)) { fieldBpm = g ? g.bpm : 0; $("bpmField").value = g ? comma(g.bpm) : ""; }
-    show("halve", !!g, "block"); show("double", !!g, "block"); show("options", open, "block"); show("cardSong", S.songs.length > 1); show("cardShift", !!g); show("cardBpm", !!S.song); show("listen", !!S.song, "block");
-    put("songs", S.songs.map((x, i) => `<div class="pick${x === S.song ? " on" : ""}" data-song="${i}">${esc(base(x.path))}</div>`).join(""));
-    text("title", s.title); text("detail", s.detail || ""); show("detail", !!s.detail, "block");
-    if ($("title").className !== (s.kind || "")) $("title").className = s.kind || "";
-    const shift = ok && !open && !!S.sum.shift && !S.note && !S.busy;
-    show("fixAll", n > 0 && !S.busy && !open, "block"); text("fixAll", n === 1 ? "Correggilo" : n === off().length ? "Correggili tutti" : `Correggine ${n}`);
-    show("gridMove", shift, "block");
+    const l = off(), i = l.findIndex((c) => c.id === S.sel), song = S.song ? base(S.song.path) : "In Time";
+    text("where", !cut ? song : i >= 0 ? `Taglio ${i + 1} di ${l.length} fuori tempo` : `Taglio ${mine().findIndex((c) => c.id === S.sel) + 1} di ${S.sum.all}`);
+    show("more", !open, "block"); show("message", !!s || open); show("done", open, "block");
+    if (s) { text("title", s.title); text("detail", s.detail || ""); show("detail", !!s.detail, "block"); if ($("title").className !== (s.kind || "")) $("title").className = s.kind || ""; }
     paintWork();
-    show("view", ok, "block"); $("list").className = ok ? "full" : ""; show("list", !open, "block"); show("sets", !open, "block"); show("tabs", !open); show("legend", !open);
+    show("main", cut); show("band", cut, "block"); show("options", open, "block");
+    if (cut) {
+      const h = Math.min(Math.round(($("frames").clientWidth - 4) / 2 * 9 / 16), low && w < 640 ? 120 : 400) + "px";
+      for (const id of ["picOut", "picIn"]) if ($(id).style.height !== h) $(id).style.height = h;
+      paintCut(); paintBand();
+    }
+    if (!open) return;
+    if (fieldBpm !== (g ? g.bpm : 0)) { fieldBpm = g ? g.bpm : 0; $("bpmField").value = g ? comma(g.bpm) : ""; }
+    show("view", ok, "block"); show("halve", !!g, "block"); show("double", !!g, "block"); show("cardSong", S.songs.length > 1); show("cardShift", !!g); show("cardBpm", !!S.song); show("listen", !!S.song, "block");
+    put("songs", S.songs.map((x, n) => `<div class="pick${x === S.song ? " on" : ""}" data-song="${n}">${esc(base(x.path))}</div>`).join(""));
     for (const id of ["panBack", "panFwd", "whole"]) show(id, !!S.zoom, "block");
     for (const [id, k] of [["marksOff", "off"], ["marksBar", "bar"], ["marksBeat", "beat"]]) pick(id, S.marks === k);
     for (const d of ["bar", "beat", "half"]) pick("div-" + d, S.div === d);
     for (const t of [0, 1, 2]) pick("tol-" + t, S.tol === t);
     if (ok) draw();
-    text("showOff", `Da correggere (${S.sum.off})`); text("showAll", `Tutti i tagli (${S.sum.all})`);
-    for (const [id, v] of [["showOff", !S.all], ["showAll", S.all]]) { const c = v ? "tab on" : "tab"; if ($(id).className !== c) $(id).className = c; }
-    paintList();
   }
   function pick(id, on) { const c = on ? "pick on" : "pick"; if ($(id).className !== c) $(id).className = c; }
 
@@ -371,16 +375,18 @@ export function startUi(host, env) {
   on("fixAll", () => fix(fixable()));
   on("gridMove", () => setInfo({ first: S.info.first + S.sum.shift * S.seq.tpf / TICKS }));
   on("zoomIn", () => zoom(1 / 2.5)); on("zoomOut", () => zoom(2.5));
-  on("showOff", () => { S.all = false; paint(); }); on("showAll", () => { S.all = true; paint(); });
-  within("list", (d) => { const one = d("fix"), c = shown[one || d("i")]; if (!c) return false; if (one) fix([c]); else go(c); return true; });
-  $("list").addEventListener("keydown", (e) => { const d = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (d) { e.preventDefault(); step(d); } });
+  on("prev", () => step(-1)); on("next", () => step(1));
+  on("move", () => { const c = chosen(); if (c && c.off && !S.hard.has(c.id)) fix([c]); });
+  $("bars").addEventListener("click", (e) => { const l = mine(), b = $("bars").getBoundingClientRect(), c = l[Math.floor((e.clientX - b.left) / barWidth(b.width, l.length))]; if (c) go(c); });
+  const arrows = (e) => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (d && !open) { e.preventDefault(); step(d); } };
+  root.addEventListener("keydown", arrows);
   on("bpmOk", useBpm);
   on("halve", () => { setInfo({ bpm: S.info.bpm / 2 }); }); on("double", () => { setInfo({ bpm: S.info.bpm * 2 }); });
   on("listen", () => { listen(); });
   on("whole", () => { S.zoom = null; paint(); });
   for (const [id, k] of [["marksOff", "off"], ["marksBar", "bar"], ["marksBeat", "beat"]]) on(id, () => job(() => putMarks(k)));
-  for (const d of ["bar", "beat", "half"]) on("div-" + d, () => { S.div = d; S.note = null; store.set("intime.div", d); rejudge(); });
-  for (const t of [0, 1, 2]) on("tol-" + t, () => { S.tol = t; S.note = null; store.set("intime.tol", String(t)); rejudge(); });
+  for (const d of ["bar", "beat", "half"]) on("div-" + d, () => { S.div = d; S.note = S.done = null; store.set("intime.div", d); rejudge(); });
+  for (const t of [0, 1, 2]) on("tol-" + t, () => { S.tol = t; S.note = S.done = null; store.set("intime.tol", String(t)); rejudge(); });
   const shift = (id, by) => on(id, () => { if (grid()) setInfo({ first: S.info.first + by() }); });
   shift("nudgeBack", () => -0.01); shift("nudgeFwd", () => 0.01);
   on("oneHere", async () => {
@@ -458,9 +464,15 @@ export function startUi(host, env) {
   const unwatch = host.watch(changed);
   root.addEventListener("pointerenter", changed);
   // Costs nothing to Premiere: it only notices that the panel was opened or resized.
-  let tall = 0;
-  const timer = setInterval(() => { if (!visible()) return; if (stale) read(); if (grid() && ($("lane").clientWidth !== W || root.clientHeight !== tall)) { tall = root.clientHeight; paint(); } }, 500);
+  let seen = "";
+  const timer = setInterval(() => {
+    if (!visible()) return;
+    if (stale) read();
+    const now = `${root.clientWidth} ${root.clientHeight} ${$("frames").clientWidth} ${$("film").clientWidth} ${$("bars").clientWidth}`;     // UXP measures what has just appeared a moment later
+    if (now !== seen) { seen = now; paint(); }
+    pics.forEach((p) => p.refit());
+  }, 500);
   paint(); look(false);
   if (env.updatedFrom && env.seenUpdate) env.seenUpdate();
-  return { S, stop() { dead = true; clearInterval(timer); unwatch(); style.remove(); root.innerHTML = ""; } };
+  return { S, stop() { dead = true; clearInterval(timer); pics.forEach((p) => p.stop()); unwatch(); root.removeEventListener("keydown", arrows); root.removeEventListener("pointerenter", changed); style.remove(); root.innerHTML = ""; } };
 }

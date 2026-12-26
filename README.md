@@ -9,11 +9,12 @@
 Versione di prova: usa una copia del progetto.
 
 1. Metti la canzone su una traccia audio (WAV, AIFF, MP3): In Time trova i beat da solo.
-2. Guarda la timeline: i tagli arancioni sono fuori tempo, quelli verdi no. Clicca un taglio e il playhead di Premiere ci va sopra.
-3. **Correggili tutti** li porta sul beat, **Correggi** ne sposta uno. Finché non li premi, il montaggio non viene toccato.
-4. Se vuoi, metti i beat sul righello di Premiere come marker: rosso = un beat ogni 4, blu = gli altri.
+2. Il pannello ti mostra un taglio fuori tempo alla volta: il fotogramma che esce, quello che entra, e di quanti fotogrammi sei in anticipo o in ritardo. Con ‹ e › passi agli altri, e il playhead di Premiere ti segue.
+3. **Sposta sul beat** sistema quel taglio, **Spostali tutti** li sistema in un colpo. Finché non li premi, il montaggio non viene toccato.
+4. In basso c'è una barra per ogni taglio: gialla = da spostare, più è alta più è lontana dal beat. Quando è tutto a tempo diventa verde.
+5. Se vuoi, in *Impostazioni* metti i beat sul righello di Premiere come marker: rosso = un beat ogni 4, blu = gli altri.
 
-Se i beat sono fuori posto, apri *Impostazioni*: puoi scrivere i BPM o mettere il primo beat dov'è il playhead.
+Se i beat sono fuori posto, apri *Impostazioni*: puoi spostarli un po' alla volta, metterne uno dov'è il playhead o scrivere i BPM.
 
 ## Installare
 
@@ -29,7 +30,8 @@ Si aggiorna da solo: quando esce una versione nuova compare una fascia in alto, 
 
 ## Limiti
 
-- I tagli con una transizione o con una clip a velocità modificata non vengono spostati: li trovi in elenco, da fare a mano.
+- I tagli con una transizione o con una clip a velocità modificata non vengono spostati: il pannello te li mostra e ti dice di farli a mano.
+- Le anteprime sono i fotogrammi del file originale, senza colore né effetti. Per i formati che il pannello non sa leggere vedi solo il nome della clip: il resto funziona uguale.
 - Serve un tempo costante, in 4/4. Se la canzone oscilla, il pannello avvisa.
 - Un taglio può cadere solo su un fotogramma intero: a 25 fps lo scarto inevitabile dal beat arriva a 20 ms.
 - Correggere sposta solo il video: l'audio collegato alla clip resta dov'era.

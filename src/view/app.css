@@ -1,94 +1,95 @@
-/* Only what UXP is known to handle: flexbox, system fonts, plain flow. Nothing is stacked over a text field.
-   The timeline is the only colourful thing: violet clips, teal song. Orange = off the beat, green = on it. */
-html, body { margin: 0; padding: 0; width: 100%; height: 100%; background-color: #1c1c1f; }
-#root { display: flex; flex-direction: column; width: 100%; height: 100%; box-sizing: border-box; padding: 14px 16px 10px 16px; overflow-x: hidden; overflow-y: auto; background-color: #1c1c1f; color: #e6e6ea; font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif; font-size: 13px; line-height: 17px; }
+/* Only what UXP is known to handle: flexbox, system fonts, plain flow. Nothing is stacked over a video or a text
+   field, which UXP draws above the rest. Yellow = to be moved, and the button that moves it. Green = all done. */
+html, body { margin: 0; padding: 0; width: 100%; height: 100%; background-color: #141414; }
+#root { display: flex; flex-direction: column; width: 100%; height: 100%; box-sizing: border-box; overflow-x: hidden; overflow-y: auto; background-color: #141414; color: #f2f2f2; font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif; font-size: 13px; line-height: 17px; }
 #root > div { flex-shrink: 0; }
-.grow { flex: 1 1 0; }
-.btn { flex-shrink: 0; height: 26px; line-height: 26px; padding: 0 11px; margin-right: 6px; border-radius: 6px; background-color: #34343a; color: #e6e6ea; white-space: nowrap; text-align: center; cursor: pointer; }
-.btn:hover { background-color: #45454d; }
-.btn.sq { width: 26px; padding: 0; font-size: 15px; }
-.btn.main { height: 40px; line-height: 40px; padding: 0 22px; margin: 0 0 0 14px; border-radius: 8px; background-color: #7059ff; color: #ffffff; font-size: 15px; font-weight: 700; }
-.btn.main:hover { background-color: #8673ff; }
-.link { flex-shrink: 0; color: #b0a4ff; cursor: pointer; white-space: nowrap; }
-.link:hover { color: #d4cdff; }
-.btn:focus, .link:focus, .pick:focus, .tab:focus { outline: 2px solid #b0a4ff; }
-.cap { width: 130px; flex-shrink: 0; color: #a2a2ab; }
+.btn { flex-shrink: 0; height: 28px; line-height: 28px; padding: 0 12px; margin-right: 6px; background-color: #2b2b2b; color: #f2f2f2; white-space: nowrap; text-align: center; cursor: pointer; }
+.btn:hover { background-color: #3d3d3d; }
+.btn.sq { width: 28px; padding: 0; font-size: 15px; }
+.btn.main { height: 44px; line-height: 44px; margin: 0; background-color: #ffd43b; color: #141414; font-size: 15px; font-weight: 700; }
+.btn.main:hover { background-color: #ffe071; }
+.btn.main.idle { background-color: #232323; color: #a0a0a0; font-weight: 400; cursor: default; }
+.link { flex-shrink: 0; color: #c4c4c4; cursor: pointer; white-space: nowrap; }
+.link:hover { color: #ffffff; }
+.btn:focus, .link:focus, .pick:focus { outline: 2px solid #ffffff; }
+#main:focus { outline: none; }
 
-#update { display: none; flex-direction: row; align-items: center; margin-bottom: 12px; padding: 6px 2px 6px 12px; border-radius: 8px; background-color: #35305c; }
+#update { display: none; flex-direction: row; align-items: center; padding: 6px 10px 6px 16px; background-color: #333333; }
 #updateText { flex: 1 1 0; }
-#source { display: flex; flex-direction: row; color: #a2a2ab; }
-#song { flex: 1 1 0; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-#bpm { flex-shrink: 0; margin-left: 12px; }
-#more { margin-left: 14px; }
-#answer { display: flex; flex-direction: row; align-items: center; margin: 8px 0 14px 0; }
-#words { flex: 1 1 0; min-width: 0; }
-#title { font-size: 24px; line-height: 29px; font-weight: 700; color: #ffffff; }
-#title.good { color: #5fdc9a; }
-#title.bad { color: #ff8674; }
-#detail { margin-top: 2px; color: #b9b9c1; }
-#work { display: none; height: 4px; margin-bottom: 14px; border-radius: 2px; background-color: #34343a; }
-#prog { width: 0; height: 4px; border-radius: 2px; background-color: #7059ff; }
+#top { display: flex; flex-direction: row; padding: 11px 16px; color: #ababab; }
+#where { flex: 1 1 0; min-width: 0; margin-right: 12px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#message { display: none; flex-direction: row; align-items: center; padding: 2px 16px 14px 16px; }
+#words { flex: 1 1 0; min-width: 0; margin-right: 14px; }
+#title { font-size: 20px; line-height: 26px; font-weight: 700; }
+#title.bad { color: #ff8f7d; }
+#detail { margin-top: 2px; color: #bdbdbd; }
+#message .btn.main { padding: 0 22px; }
+#work { display: none; height: 4px; margin: 0 16px 14px 16px; background-color: #333333; }
+#prog { width: 0; height: 4px; background-color: #ffd43b; }
 
-#view { display: none; }
-#lane { position: relative; overflow: hidden; border-radius: 8px; background-color: #111113; cursor: pointer; }
-#ruler { position: relative; height: 20px; overflow: hidden; color: #85858e; font-size: 10px; }
+#main { display: none; flex-direction: column; }
+#frames { display: flex; flex-direction: row; }
+.shot { flex: 1 1 0; min-width: 0; }
+.shot.in { margin-left: 4px; }
+.pic { display: flex; align-items: center; justify-content: center; overflow: hidden; background-color: #000000; color: #a0a0a0; text-align: center; font-size: 12px; }
+.pic .none { padding: 0 16px; }
+.nm { padding: 6px 16px 0 16px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: #c4c4c4; }
+.shot.in .nm { padding-left: 0; }
+#side { flex-shrink: 0; padding: 12px 16px 16px 16px; }
+#say { display: flex; flex-direction: row; align-items: baseline; }
+#verdict { flex: 1 1 0; min-width: 0; font-size: 24px; line-height: 30px; font-weight: 700; }
+#verdict.good { color: #58d68d; }
+#tc { flex-shrink: 0; margin-left: 10px; color: #ababab; }
+#film { height: 88px; margin-top: 6px; position: relative; }
+.lb { position: absolute; width: 60px; margin-left: -30px; text-align: center; font-size: 12px; line-height: 16px; font-weight: 700; }
+.lb.beat { top: 0; color: #ffd43b; } .lb.cut { top: 70px; }
+.svg { position: absolute; left: 0; top: 18px; }
+#why { display: none; margin-top: 4px; color: #ffd98a; }
+#act { display: flex; flex-direction: row; margin-top: 12px; }
+#act .main { flex: 1 1 0; margin: 0 6px; }
+#act .step { width: 44px; height: 44px; line-height: 42px; margin: 0; padding: 0; font-size: 20px; }
+
+#band { display: none; margin-top: auto; padding: 14px 16px; background-color: #1f1f1f; }
+#bars { height: 34px; cursor: pointer; }
+#sum { display: flex; flex-direction: row; align-items: center; margin-top: 10px; min-height: 30px; }
+#total { flex: 1 1 0; min-width: 0; margin-right: 10px; color: #c4c4c4; }
+#sum .btn { margin: 0 0 0 6px; box-sizing: border-box; height: 30px; border: 1px solid #ffd43b; background-color: #1f1f1f; color: #ffd43b; font-weight: 700; }
+#sum .btn:hover { background-color: #3a3313; }
+#band.good { background-color: #58d68d; }
+#band.good #total { color: #03190c; font-weight: 700; }
+
+/* Low and wide, as when docked beside the timeline: pictures on the left, words on the right. */
+.wide #main { flex-direction: row; }
+.wide #frames { flex: 1 1 0; min-width: 0; }
+.wide #side { width: 44%; box-sizing: border-box; padding-top: 0; }
+.wide #verdict { font-size: 20px; line-height: 26px; }
+.wide #band { padding: 10px 16px; }
+.slim #verdict { font-size: 20px; line-height: 26px; }
+
+/* Settings: a page of its own. The timeline stays on top to check the beats while they are being moved. */
+#options { display: none; padding: 0 16px 12px 16px; }
+#lane { position: relative; overflow: hidden; background-color: #0b0b0b; cursor: pointer; }
+#ruler { position: relative; height: 20px; overflow: hidden; color: #979797; font-size: 10px; }
 .tick { position: absolute; top: 0; line-height: 20px; white-space: nowrap; }
 #strip { overflow: hidden; }
 #names { position: absolute; left: 0; top: 0; width: 100%; height: 0; }
-.nm { position: absolute; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: #ffffff; font-size: 11px; }
-
-.bar { display: flex; flex-direction: row; align-items: center; margin-top: 8px; }
-#legend { display: flex; flex-direction: row; }
-.key { display: flex; flex-direction: row; align-items: center; margin-right: 14px; color: #a2a2ab; font-size: 12px; }
-.dot { width: 8px; height: 8px; margin-right: 6px; border-radius: 4px; }
-.dot.ok { background-color: #5fdc9a; } .dot.ko { background-color: #ff9838; }
-.bar .btn { margin: 0 0 0 6px; }
-#sets { margin: 10px 0 8px 0; padding-top: 10px; border-top: 1px solid #34343a; }
-.set { display: flex; flex-direction: row; align-items: center; margin-bottom: 6px; }
-.slim .cap { width: 84px; } .slim .pick { padding: 0 8px; }
-.seg { display: flex; flex-direction: row; flex-wrap: wrap; flex: 0 1 auto; }
-.pick { flex-shrink: 0; height: 26px; line-height: 26px; padding: 0 11px; margin: 0 2px 2px 0; border-radius: 6px; background-color: #28282c; color: #b9b9c1; white-space: nowrap; cursor: pointer; }
-.pick:hover { background-color: #34343a; }
-.pick.on { background-color: #474159; color: #ffffff; }
-#tabs { display: flex; flex-direction: row; margin-bottom: 8px; border-bottom: 1px solid #34343a; }
-.tab { padding: 5px 0 6px 0; margin-right: 20px; color: #a2a2ab; cursor: pointer; border-bottom: 2px solid #1c1c1f; }
-.tab.on { color: #ffffff; font-weight: 700; border-bottom-color: #7059ff; }
-
-#list { overflow-x: hidden; overflow-y: auto; }
-#root > #list { flex: 1 1 0; min-height: 0; }
-#root > #list.full { min-height: 150px; }
-/* A low panel scrolls as one page: a list scrolling inside a page that scrolls is a trap. */
-#root.short > #list { flex: 0 0 auto; overflow-y: visible; }
-#list:focus { outline: none; }
-.row { display: flex; flex-direction: row; align-items: center; height: 46px; margin-bottom: 4px; padding: 0 4px 0 12px; box-sizing: border-box; border-radius: 8px; background-color: #26262a; cursor: pointer; white-space: nowrap; }
-.row:hover { background-color: #2e2e33; }
-.row.on { background-color: #3a3458; }
-.who { flex: 1 1 0; min-width: 0; margin-right: 10px; }
-.clip { overflow: hidden; text-overflow: ellipsis; font-weight: 700; }
-.tc { overflow: hidden; text-overflow: ellipsis; color: #a2a2ab; font-size: 12px; }
-.how { flex-shrink: 0; width: 146px; margin-right: 8px; }
-.ko { color: #ffa550; } .ok { color: #5fdc9a; }
-.how .ko, .how .ok { font-size: 12px; line-height: 15px; }
-.film { display: flex; flex-direction: row; margin-top: 4px; }
-.film div { width: 9px; height: 7px; margin-right: 2px; border-radius: 1px; background-color: #3d3d44; }
-.film .beat { background-color: #5fdc9a; } .film .cut { background-color: #ff9838; } .film .gap { background-color: #7a5630; }
-.do { flex-shrink: 0; width: 86px; text-align: right; color: #a2a2ab; }
-.slim .film { display: none; } .slim .how { width: 118px; }
-.slim .btn.main { padding: 0 14px; }
-.empty { padding: 10px 2px; color: #a2a2ab; }
-
-/* Settings: a page of its own under the timeline, one card for each question. */
-#options { display: none; margin-top: 12px; }
-.card { display: flex; flex-direction: row; align-items: center; margin-bottom: 6px; padding: 10px 6px 10px 12px; border-radius: 8px; background-color: #26262a; }
+.cn { position: absolute; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: #ffffff; font-size: 11px; }
+.bar { display: flex; flex-direction: row; justify-content: flex-end; margin: 8px 0 10px 0; }
+.bar .btn { margin: 0 0 0 4px; }
+.card { display: flex; flex-direction: row; align-items: center; padding: 10px 0; border-top: 1px solid #333333; }
 .about { flex: 1 1 0; min-width: 0; margin-right: 14px; }
 .name { font-weight: 700; }
-.help { margin-top: 1px; color: #a2a2ab; font-size: 12px; line-height: 16px; }
+.help { margin-top: 1px; color: #ababab; font-size: 12px; line-height: 16px; }
 .tools { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; flex-shrink: 0; }
-.card .btn { background-color: #3b3b42; } .card .btn:hover { background-color: #4b4b54; }
-.card .pick { margin-bottom: 0; background-color: #34343a; } .card .pick.on { background-color: #7059ff; }
+.tools .btn { margin: 0 0 0 4px; }
+.pick { flex-shrink: 0; height: 28px; line-height: 28px; padding: 0 12px; margin-left: 2px; background-color: #2b2b2b; color: #c4c4c4; white-space: nowrap; cursor: pointer; }
+.pick:hover { background-color: #3d3d3d; }
+.pick.on { background-color: #ffd43b; color: #141414; font-weight: 700; }
 #songs .pick { max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
-#bpmSlot { margin-right: 6px; }
-#bpmSlot input { box-sizing: border-box; width: 64px; height: 26px; margin: 0; padding: 0 8px; background-color: #17171a; color: #ffffff; border: 1px solid #55555e; border-radius: 4px; }
+#bpmSlot { margin-left: 4px; }
+#bpmSlot input { box-sizing: border-box; width: 64px; height: 28px; margin: 0; padding: 0 8px; background-color: #0b0b0b; color: #ffffff; border: 1px solid #5c5c5c; border-radius: 0; }
 .slim .card { flex-direction: column; align-items: flex-start; } .slim .about { flex: 0 0 auto; margin: 0 0 8px 0; }
-#foot { display: flex; flex-direction: row; flex-wrap: wrap; margin-top: 12px; font-size: 12px; }
-#foot .link, #version { margin: 0 16px 4px 0; } #version { color: #85858e; white-space: nowrap; }
+.slim .tools { margin-left: -4px; }
+.slim .pick { padding: 0 9px; }
+#foot { display: flex; flex-direction: row; flex-wrap: wrap; padding-top: 12px; border-top: 1px solid #333333; font-size: 12px; }
+#foot .link, #version { margin: 0 16px 4px 0; } #version { color: #979797; white-space: nowrap; }

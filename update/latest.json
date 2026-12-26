@@ -1,12 +1,12 @@
 {
-  "version": "0.3.0",
-  "sha256": "c815ba2b6bfa27730ba0c7b5dc425daf55f39cca9e31325ce9ded9d5d027296d",
+  "version": "0.5.0",
+  "sha256": "9b3af751b552284e23e4eafc227e945dbb306d77869a8edea7a4a9926242dad3",
   "shell": 1,
   "notes": [
-    "Si chiama In Time.",
-    "Colori scuri e neutri, come Premiere.",
-    "Animazioni: playhead fluida, step e metronomo a tempo, tagli che scattano sul beat. Si spengono dalle Impostazioni.",
-    "Guida al primo avvio e aggiornamenti dal pannello."
+    "Interfaccia nuova: un taglio alla volta, con il fotogramma che esce, quello che entra e la pellicola che mostra dov'è il beat.",
+    "Sposti il taglio con un pulsante e passi da solo al successivo. In basso ci sono tutti i tagli, e il pulsante per spostarli tutti.",
+    "Quando è tutto a tempo diventa verde.",
+    "Marker e regole per i tagli sono nelle Impostazioni."
   ],
   "download": "https://github.com/luigicarmone/intime/raw/main/update/In-Time.ccx"
 }

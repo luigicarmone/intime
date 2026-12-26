@@ -13,6 +13,14 @@ export function pathOf(url) {
   return p.startsWith("/") ? p : "//" + p;
 }
 
+// And back: a path as Premiere gives it, to an address that an image or a video can open.
+export function urlOf(path) {
+  if (/^data:/.test(path)) return path;
+  const p = path.replace(/^\\\\\?\\(UNC\\)?/, (m, unc) => (unc ? "\\\\" : "")).replace(/\\/g, "/");
+  const code = p.split("/").map((s, i) => (/^[a-z]:$/i.test(s) && i < 2 ? s : encodeURIComponent(s))).join("/");
+  return p.startsWith("//") ? "file:" + code : p.startsWith("/") ? "file://" + code : "file:///" + code;
+}
+
 export function readOtio(text) {
   const doc = JSON.parse(text.replace(/^\uFEFF/, "")), video = [], audio = [];
   let rate = doc.global_start_time && doc.global_start_time.rate, end = 0;

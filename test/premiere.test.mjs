@@ -1,5 +1,5 @@
 import fs from "node:fs";
-import { readOtio, pathOf } from "../src/host/otio.js";
+import { readOtio, pathOf, urlOf } from "../src/host/otio.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { fakePremiere } from "./fake-premiere.mjs";
@@ -145,4 +145,9 @@ test("playhead, timecode iniziale e drop frame, chiesto una volta sola", async (
   assert.deepEqual([s.drop, asked], [true, 1]);
   await host.seek(5 * app.tpf);
   assert.equal(await host.playhead(), 5 * app.tpf);
+});
+
+test("indirizzo di un file per l'anteprima, su Mac e Windows", () => {
+  for (const [p, u] of [["/Riprese #1/a b?.mov", "file:///Riprese%20%231/a%20b%3F.mov"], ["C:\\Video\\è.mp4", "file:///C:/Video/%C3%A8.mp4"], ["\\\\nas\\v\\a.mp4", "file://nas/v/a.mp4"], ["\\\\?\\C:\\a.mp4", "file:///C:/a.mp4"], ["\\\\?\\UNC\\nas\\v\\a.mp4", "file://nas/v/a.mp4"]]) assert.equal(urlOf(p), u);
+  for (const u of ["file:///a%20b/c.mov", "file:///C:/a.mp4", "file://nas/v/a.mp4"]) assert.equal(urlOf(pathOf(u)), u);
 });

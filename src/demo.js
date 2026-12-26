@@ -1,6 +1,7 @@
 // The same panel on a simulated sequence, to try it in a browser without Premiere.
 import { TICKS } from "./core/grid.js";
 import { makeBeat, toWav } from "./core/beatmaker.js";
+import { SCENES } from "./demo-scenes.js";
 import { makeShell } from "./shell.js";
 
 const TPF = TICKS / 25, player = new Audio();
@@ -16,7 +17,7 @@ function edit(duration, bpm, first) {
     cuts.push(f);
   }
   cuts.push(end);
-  const clip = (a, b, n) => ({ start: a * TPF, end: b * TPF, in: 100 * TPF, out: (100 + b - a) * TPF, mediaEnd: 1e5 * TPF, speed: 1, name: n, mediaId: n + a, path: "/demo/" + n, still: false });
+  const clip = (a, b, n) => ({ start: a * TPF, end: b * TPF, in: 100 * TPF, out: (100 + b - a) * TPF, mediaEnd: 1e5 * TPF, speed: 1, name: n, mediaId: n + a, path: SCENES[n.replace(/ \d+$/, "")] || SCENES.palco, still: true });
   const v1 = cuts.slice(1).map((e, i) => clip(cuts[i], e, `${["palco", "primo piano", "auto", "tetto"][i % 4]} ${i + 1}`));
   if (v1[9]) { v1[8].transEnd = true; v1[9].transStart = true; }
   const v2 = [10, 14, 21].filter((i) => cuts[i + 1]).map((i) => clip(cuts[i] + 12, cuts[i + 1] - (i === 14 ? 5 : 0), "insert"));

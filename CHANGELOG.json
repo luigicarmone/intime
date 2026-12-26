@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.5.0",
+    "notes": [
+      "Interfaccia nuova: un taglio alla volta, con il fotogramma che esce, quello che entra e la pellicola che mostra dov'è il beat.",
+      "Sposti il taglio con un pulsante e passi da solo al successivo. In basso ci sono tutti i tagli, e il pulsante per spostarli tutti.",
+      "Quando è tutto a tempo diventa verde.",
+      "Marker e regole per i tagli sono nelle Impostazioni."
+    ]
+  },
+  {
     "version": "0.4.1",
     "notes": [
       "Impostazioni rifatte: una schermata sola, con la timeline ingrandita sempre in vista per controllare i beat mentre li sposti.",
