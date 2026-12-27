@@ -1,12 +1,12 @@
 {
-  "version": "0.5.0",
-  "sha256": "9b3af751b552284e23e4eafc227e945dbb306d77869a8edea7a4a9926242dad3",
+  "version": "0.5.1",
+  "sha256": "40daba6cd58317ad4348655ab42564a43b13ac6d035a2572e02a8509091e3c13",
   "shell": 1,
   "notes": [
-    "Interfaccia nuova: un taglio alla volta, con il fotogramma che esce, quello che entra e la pellicola che mostra dov'è il beat.",
-    "Sposti il taglio con un pulsante e passi da solo al successivo. In basso ci sono tutti i tagli, e il pulsante per spostarli tutti.",
-    "Quando è tutto a tempo diventa verde.",
-    "Marker e regole per i tagli sono nelle Impostazioni."
+    "Pulsante nuovo: \"Metti solo i marker\" segna i beat sul righello senza toccare i tagli, e poi li toglie.",
+    "Se la canzone non si può usare, il pannello dice perché.",
+    "Gli errori non restano più nascosti in cima alla pagina.",
+    "Versione a parte per Premiere 2025 (dalla 25.0): si aggiorna da sola come questa."
   ],
   "download": "https://github.com/luigicarmone/intime/raw/main/update/In-Time.ccx"
 }

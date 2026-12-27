@@ -6,6 +6,8 @@
 
 ### [Scarica In Time](https://github.com/luigicarmone/intime/raw/main/update/In-Time.ccx) (Windows e Mac, Premiere 25.6 o successivo)
 
+Premiere 2025 più vecchio della 25.6, su Windows: [scarica questa versione](https://github.com/luigicarmone/intime/raw/main/update/cep/In-Time-Premiere-2025.zip), estrai lo zip e apri `INSTALLA.bat`. È ancora in prova: usala su una copia del progetto.
+
 Versione di prova: usa una copia del progetto.
 
 1. Metti la canzone su una traccia audio (WAV, AIFF, MP3): In Time trova i beat da solo.

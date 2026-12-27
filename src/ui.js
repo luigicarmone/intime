@@ -53,8 +53,10 @@ export function startUi(host, env) {
   }
   async function job(fn) {
     if (S.busy) return;
+    const said = S.note;
     S.busy = true; paint();
     try { await fn(); } catch (e) { fail(e); }
+    if (S.note && S.note !== said) root.scrollTop = 0;       // the words are at the top of the page
     S.busy = false; S.progress = null; paint();
     if (stale) read();
   }
@@ -125,7 +127,12 @@ export function startUi(host, env) {
   const listen = () => job(async () => {
     const song = S.song, step = async (p) => { if (Math.abs(p - (S.progress || 0)) > 0.02) { S.progress = p; paintWork(); } };
     S.tried.add(song.path); S.note = null; S.progress = 0; paint();
-    const audio = await decodeAudio(await host.readFile(song.path), (p) => step(p * 0.6));
+    const file = await host.readFile(song.path);
+    let audio;
+    try { audio = await decodeAudio(file, (p) => step(p * 0.6)); } catch (e) {
+      if (!host.decode) throw e;
+      try { audio = await host.decode(file); } catch (x) { throw new Error("Non riesco a leggere questa canzone: esportala in WAV e rimettila sulla timeline."); }
+    }
     const r = await analyze(audio, (p) => step(0.6 + p * 0.4));
     if (dead || !S.song || S.song.path !== song.path) return;
     if (r.error) { S.info = { ...S.info, wave: r.wave }; S.note = { title: "Non riesco a trovare il tempo", detail: `${r.error} Scrivi tu i BPM.`, kind: "bad" }; openOptions(true); return; }
@@ -144,14 +151,24 @@ export function startUi(host, env) {
       S.note = { title: "Controlla il montaggio", detail: `Premiere ha spostato ${many(r.wrong.length, "taglio", "tagli")} in modo diverso dal previsto. Annulla con Cmd+Z (Ctrl+Z su Windows).`, kind: "bad" };
       return;
     }
-    const undo = r.undoSteps > 1 ? `Per annullare premi ${r.undoSteps} volte Cmd+Z in Premiere (Ctrl+Z su Windows).` : "Per annullare: Cmd+Z in Premiere (Ctrl+Z su Windows).";
+    const undo = host.undoHint ? host.undoHint : r.undoSteps > 1 ? `Per annullare premi ${r.undoSteps} volte Cmd+Z in Premiere (Ctrl+Z su Windows).` : "Per annullare: Cmd+Z in Premiere (Ctrl+Z su Windows).";
     S.done = `${trims.length === 1 ? "Taglio spostato" : `${trims.length} tagli spostati`}. ${undo}${blind ? " Ci sono transizioni: controlla che siano rimaste al loro posto." : ""}`;
     paint();
     if (trims.length === 1 && chosen() && chosen().off) await host.seek(chosen().ticks);      // on to the next one
   });
   const why = (refused) => [...new Set(refused.map((r) => r.why))].join("; ") + ".";
 
+  // Asked for with a button: says what happened. The cuts are not touched.
+  const placeMarks = (kind) => job(async () => {
+    S.note = S.done = null;
+    if (kind !== "off" && !grid()) { S.note = { title: "Prima servono i beat", detail: "Metti la canzone sulla timeline, oppure scrivi i BPM in Impostazioni.", kind: "bad" }; return; }
+    const n = await putMarks(kind);
+    if (kind === "off") S.note = { title: "Marker tolti", detail: "Ho tolto solo quelli di In Time." };
+    else if (n === 0) S.note = { title: "Nessun marker da mettere", detail: "In quel punto della canzone non cadono beat.", kind: "bad" };
+    else if (n) S.note = { title: `${many(n, "marker messo", "marker messi")}`, detail: "Sono sul righello della timeline. I tagli non sono stati toccati." };
+  });
   async function putMarks(kind) {
+    let placed;
     if (kind === "off") await host.clearMarkers();
     else {
       const g = grid(), list = [], seen = new Set();
@@ -166,9 +183,11 @@ export function startUi(host, env) {
       await host.clearMarkers();
       const n = await host.addMarkers(list);
       if (n !== list.length) throw new Error(`Premiere ha messo ${n} marker su ${list.length}.`);
+      placed = n;
     }
     S.marks = kind;
     if (kind !== "off") store.set("intime.marks", kind);
+    return placed;
   }
 
   const go = (c) => job(async () => {
@@ -202,7 +221,13 @@ export function startUi(host, env) {
     if (S.note) return S.note;
     if (open) return { title: "Impostazioni", detail: grid() ? "Le linee sulla timeline sono i beat: devono cadere sui colpi della canzone." : "" };
     if (!S.seq) return { title: "Apri una sequenza", detail: "In Time controlla la sequenza aperta in Premiere." };
-    if (!S.song) return { title: "Metti la canzone sulla timeline", detail: "Trascinala su una traccia audio: WAV, AIFF o MP3." };
+    if (!S.song) {                             // there may be one that can't be used: say why
+      const l = S.seq.audio.flatMap((t) => t.items), slow = l.find((i) => host.canRead(i.path)), other = l.find((i) => i.path && !/\.(mp4|mov|mxf|avi|mkv|mts|m2ts|webm)$/i.test(i.path));
+      if (slow) return { title: "La canzone ha la velocità modificata", detail: `Riporta "${base(slow.path)}" al 100%.` };
+      if (other) return { title: "Non leggo questo formato", detail: `"${base(other.path)}": convertila in WAV e rimettila sulla timeline.` };
+      if (l.length) return { title: "Non trovo la canzone", detail: `Sulle tracce audio vedo solo l'audio dei video o clip senza file. Serve la canzone come file a parte: ${host.formats || "WAV, AIFF o MP3"}.` };
+    }
+    if (!S.song) return { title: "Metti la canzone sulla timeline", detail: `Trascinala su una traccia audio: ${host.formats || "WAV, AIFF o MP3"}.` };
     if (!grid()) return { title: "Scrivi i BPM della canzone", detail: "Li trovi e li cambi in Impostazioni." };
     if (!S.seq.video.some((t) => t.items.length)) return { title: "Non ci sono ancora clip video", detail: "Monta i primi tagli: li controllo da solo." };
     if (!S.sum.all) return { title: "Non ci sono ancora tagli", detail: "Appena tagli il video li controllo da solo." };
@@ -345,6 +370,7 @@ export function startUi(host, env) {
     show("more", !open, "block"); show("message", !!s || open); show("done", open, "block");
     if (s) { text("title", s.title); text("detail", s.detail || ""); show("detail", !!s.detail, "block"); if ($("title").className !== (s.kind || "")) $("title").className = s.kind || ""; }
     paintWork();
+    show("markRow", ok && !open && S.progress === null); text("onlyMarks", S.marks === "off" ? "Metti solo i marker" : "Togli i marker");
     show("main", cut); show("band", cut, "block"); show("options", open, "block");
     if (cut) {
       const h = Math.min(Math.round(($("frames").clientWidth - 4) / 2 * 9 / 16), low && w < 640 ? 120 : 400) + "px";
@@ -384,7 +410,8 @@ export function startUi(host, env) {
   on("halve", () => { setInfo({ bpm: S.info.bpm / 2 }); }); on("double", () => { setInfo({ bpm: S.info.bpm * 2 }); });
   on("listen", () => { listen(); });
   on("whole", () => { S.zoom = null; paint(); });
-  for (const [id, k] of [["marksOff", "off"], ["marksBar", "bar"], ["marksBeat", "beat"]]) on(id, () => job(() => putMarks(k)));
+  for (const [id, k] of [["marksOff", "off"], ["marksBar", "bar"], ["marksBeat", "beat"]]) on(id, () => placeMarks(k));
+  on("onlyMarks", () => placeMarks(S.marks !== "off" ? "off" : store.get("intime.marks") || "beat"));
   for (const d of ["bar", "beat", "half"]) on("div-" + d, () => { S.div = d; S.note = S.done = null; store.set("intime.div", d); rejudge(); });
   for (const t of [0, 1, 2]) on("tol-" + t, () => { S.tol = t; S.note = S.done = null; store.set("intime.tol", String(t)); rejudge(); });
   const shift = (id, by) => on(id, () => { if (grid()) setInfo({ first: S.info.first + by() }); });
@@ -412,9 +439,10 @@ export function startUi(host, env) {
     const q = S.seq, i = S.info || {};
     const t = [`In Time ${VERSION} (${host.name} ${host.version || ""})`, `pannello ${root.clientWidth}x${root.clientHeight}`,
       q ? `sequenza ${(TICKS / q.tpf).toFixed(3)} fps, clip ${q.video.map((v) => v.items.length)}, lettura ${S.timing} ms` : "nessuna sequenza",
+      `audio ${q ? q.audio.flatMap((a) => a.items).slice(0, 12).map((i) => `${i.path ? i.path.split(".").pop() : "senza file"} x${i.speed}`).join(", ") : ""}`,
       `canzone ${S.song ? S.song.path.split(".").pop() + " " + JSON.stringify(S.song.parts) : "no"}`, `bpm ${i.bpm} first ${i.first} deriva ${i.drift}`,
       `tagli ${S.cuts.length}, fuori ${off().map((c) => `${c.frame}:${c.delta}`).slice(0, 40).join(" ")}`, "errori:", host.trouble || "", ...S.errors].join("\n");
-    await (navigator.clipboard.writeText ? navigator.clipboard.writeText(t) : navigator.clipboard.setContent({ "text/plain": t }));
+    await (env.copy ? env.copy(t) : navigator.clipboard.writeText ? navigator.clipboard.writeText(t) : navigator.clipboard.setContent({ "text/plain": t }));
     S.note = { title: "Rapporto copiato", detail: "Incollalo in un messaggio." };
   }));
 

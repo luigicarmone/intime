@@ -1,0 +1,51 @@
+﻿IN TIME PER PREMIERE 2025 (Windows)
+Per chi non può aggiornare Premiere. Creative Cloud non serve.
+Funziona dalla 25.0 in su. Il file .ccx non ti serve: puoi cancellarlo.
+
+È una versione di prova, mai usata prima su un Premiere vero di questa
+versione: usa una COPIA del progetto e salva prima di spostare i tagli.
+
+
+INSTALLARE
+
+1. Tasto destro sullo zip > "Estrai tutto".
+2. Chiudi Premiere.
+3. Doppio clic su INSTALLA.bat. Se Windows avvisa che il file è
+   sconosciuto: "Ulteriori informazioni" > "Esegui comunque".
+4. Apri Premiere e un progetto con una sequenza, poi vai in
+   Finestra > Estensioni > In Time
+
+INSTALLA.bat copia la cartella di In Time tra le estensioni di Adobe e
+attiva un'impostazione (PlayerDebugMode) che permette a Premiere di aprire
+pannelli non firmati: vale per tutti, quindi installa solo quelli di cui
+ti fidi. DISINSTALLA.bat toglie tutto.
+
+
+A MANO, SE IL .BAT NON VA
+
+1. Premi Win+R, scrivi  %APPDATA%\Adobe  e premi Invio. Entra in CEP e
+   poi in extensions (se non esistono, creale).
+2. Copia lì la cartella com.luigicarmone.intime.cep
+3. Apri "cmd" dal menu Start e incolla questa riga:
+   reg add HKCU\Software\Adobe\CSXS.12 /v PlayerDebugMode /t REG_SZ /d 1 /f
+4. Riapri Premiere.
+
+
+USARLO
+
+1. Metti la canzone su una traccia audio (WAV, AIFF, MP3 o M4A). In Time la
+   ascolta e trova i beat da solo.
+2. Vedi un taglio fuori tempo alla volta. "Sposta sul beat" sistema
+   quello, "Spostali tutti" li sistema tutti. Comincia da UNO solo e
+   controlla che sia giusto.
+3. Se cambi il montaggio, ripassa col mouse sul pannello: si aggiorna.
+4. Per annullare: clicca sulla timeline e premi più volte Ctrl+Z.
+Alcuni video non hanno l'anteprima nel pannello: il resto funziona uguale.
+Quando esce una versione nuova compare una fascia in alto: premi
+"Aggiorna ora". Non devi riscaricare lo zip.
+
+
+SE QUALCOSA NON VA
+
+Manda uno screenshot, la versione di Premiere (Aiuto > Informazioni) e il
+testo che copi con Impostazioni > Copia rapporto tecnico.

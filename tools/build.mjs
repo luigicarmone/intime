@@ -5,6 +5,8 @@ const opt = { bundle: true, target: "es2020", charset: "utf8", logLevel: "warnin
 await Promise.all([
   build({ ...opt, entryPoints: ["src/main.js"], outfile: "plugin/app.js" }),
   build({ ...opt, entryPoints: ["src/boot.js"], outfile: "plugin/boot.js", format: "cjs", external: ["premierepro", "uxp", "fs"] }),
+  build({ ...opt, entryPoints: ["src/cep-app.js"], outfile: "cep/app.js", loader: { ...opt.loader, ".jsx": "text" } }),
+  build({ ...opt, entryPoints: ["src/cep.js"], outfile: "cep/cep.js" }),
   build({ ...opt, entryPoints: ["src/demo.js"], outfile: "demo/build/demo.js" }),
 ]);
 fs.copyFileSync("plugin/app.js", "demo/build/app.js");

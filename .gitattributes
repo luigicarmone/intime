@@ -1,3 +1,6 @@
 * text=auto eol=lf
 update/* -text
 *.png binary
+*.bat -text
+update/cep/* -text
+packaging/cep/* -text
