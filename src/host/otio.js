@@ -1,4 +1,5 @@
 // Reads the timeline that Premiere exports as OpenTimelineIO: the whole sequence with one request.
+import { T } from "../i18n.js";
 import { TICKS } from "../core/grid.js";
 const STILL = /\.(png|jpe?g|tiff?|psd|gif|bmp|webp)$/i;
 const ticks = (t) => Math.round(t.value * TICKS / t.rate);
@@ -30,7 +31,7 @@ export function readOtio(text) {
     for (const c of tr.children) {
       const kind = c.OTIO_SCHEMA.split(".")[0];
       if (kind === "Transition") { if (prev) prev.transEnd = true; joint = true; continue; }
-      if (!c.source_range) throw new Error(`Elemento senza durata: ${kind}`);
+      if (!c.source_range) throw new Error(T(`Elemento senza durata: ${kind}`, `Element without a duration: ${kind}`));
       const { start_time: from, duration } = c.source_range, start = at;
       rate = rate || duration.rate;
       at += ticks(duration);
@@ -49,7 +50,7 @@ export function readOtio(text) {
     const list = tr.kind === "Audio" ? audio : video;
     list.push({ index: list.length, items, blind: 0 });
   }
-  if (!rate) throw new Error("Sequenza senza fotogrammi al secondo.");
+  if (!rate) throw new Error(T("Sequenza senza fotogrammi al secondo.", "Sequence without a frame rate."));
   const zero = doc.global_start_time ? Math.round(doc.global_start_time.value) : 0;   // frame number of the start timecode
   return { tpf: Math.round(TICKS / rate), zero, end, video, audio };
 }

@@ -1,3 +1,4 @@
+import { T } from "../i18n.js";
 // Finds tempo, beat phase and a likely downbeat of a track with a steady tempo.
 const pause = () => new Promise((r) => setTimeout(r, 0));
 const N = 1024, HOP = 256;
@@ -194,7 +195,7 @@ function waveform(x, sr) {
 
 export async function analyze({ samples, sr, duration }, progress = () => {}) {
   const wave = waveform(samples, sr);
-  if (duration < 8) return { error: "La canzone è troppo corta per trovare i BPM: scrivili a mano.", wave, duration };
+  if (duration < 8) return { error: T("La canzone è troppo corta per trovare i BPM: scrivili a mano.", "The song is too short to find the BPM."), wave, duration };
   const env = await onsets(samples, sr, (p) => progress(p * 0.8));
   const rate = sr / HOP;
   const bpm = await fineTempo(env, rate, coarseTempo(env, rate));

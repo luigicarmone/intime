@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.6.0",
+    "notes": [
+      "Il pannello è anche in inglese: segue la lingua di Premiere, e la cambi nelle Impostazioni.",
+      "The panel now speaks English too: it follows Premiere's language, and you can change it in Settings."
+    ]
+  },
+  {
     "version": "0.5.1",
     "notes": [
       "Pulsante nuovo: \"Metti solo i marker\" segna i beat sul righello senza toccare i tagli, e poi li toglie.",

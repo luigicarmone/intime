@@ -6,6 +6,7 @@ import { decodeAudio } from "./core/decode.js";
 import { analyze } from "./core/analyze.js";
 import { TICKS, lines, position, findCuts, judge, planFixes, summary, timecode } from "./core/grid.js";
 import { checkUpdate, downloadUpdate } from "./update.js";
+import { T, language, setLanguage, fromLocale, fill } from "./i18n.js";
 import html from "./view/app.html";
 import css from "./view/app.css";
 import { picture } from "./view/picture.js";
@@ -17,19 +18,32 @@ const QUIET = 700, WAVE = 58, INK = "#03190c";
 const store = { get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* only a convenience */ } } };
 const base = (p) => p.split(/[\\/]/).pop();
 const many = (n, one, more) => `${n} ${n === 1 ? one : more}`;
-const comma = (n, d = 2) => String(+n.toFixed(d)).replace(".", ",");
+const comma = (n, d = 2) => String(+n.toFixed(d)).replace(".", T(",", "."));
+const cutsOf = (n) => many(n, T("taglio", "cut"), T("tagli", "cuts")), framesOf = (n) => many(n, T("fotogramma", "frame"), T("fotogrammi", "frames"));
 const esc = (v) => String(v).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const text = (id, v) => { const el = $(id); if (el.textContent !== v) el.textContent = v; };
 const show = (id, on, how = "flex") => { const v = on ? how : "none", el = $(id); if (el.style.display !== v) el.style.display = v; };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// Premiere's language, until one is chosen in Settings. Changing it starts the panel again.
 export function startUi(host, env) {
+  let live;
+  const run = (page) => {
+    setLanguage(store.get("intime.lang") || fromLocale(env.locale || navigator.language));
+    if (env.onLanguage) env.onLanguage(language());
+    live = panel(host, { ...env, page, relaunch: (l) => { store.set("intime.lang", l); live.stop(); run("options"); } });
+  };
+  run();
+  return { get S() { return live.S; }, stop: () => live.stop() };
+}
+
+function panel(host, env) {
   const { root } = env;
   let dead = false;
   const style = document.createElement("style");
   style.textContent = css;
   document.head.appendChild(style);
-  root.innerHTML = html;
+  root.innerHTML = fill(html);
 
   const S = {
     seq: null, sig: "", songs: [], song: null, info: null,   // info: { bpm, first, drift, wave }
@@ -49,7 +63,7 @@ export function startUi(host, env) {
   // note: { title, detail, kind } takes the place of the usual sentence until something changes.
   function fail(e) {
     S.errors.push(`${new Date().toISOString()} ${e.stack || e}`); S.errors = S.errors.slice(-10);
-    S.note = { title: "Qualcosa non è andato", detail: e.message || String(e), kind: "bad" };
+    S.note = { title: T("Qualcosa non è andato", "Something went wrong"), detail: e.message || String(e), kind: "bad" };
   }
   async function job(fn) {
     if (S.busy) return;
@@ -131,11 +145,11 @@ export function startUi(host, env) {
     let audio;
     try { audio = await decodeAudio(file, (p) => step(p * 0.6)); } catch (e) {
       if (!host.decode) throw e;
-      try { audio = await host.decode(file); } catch (x) { throw new Error("Non riesco a leggere questa canzone: esportala in WAV e rimettila sulla timeline."); }
+      try { audio = await host.decode(file); } catch (x) { throw new Error(T("Non riesco a leggere questa canzone: esportala in WAV e rimettila sulla timeline.", "I can't read this song: export it as WAV and put it back on the timeline.")); }
     }
     const r = await analyze(audio, (p) => step(0.6 + p * 0.4));
     if (dead || !S.song || S.song.path !== song.path) return;
-    if (r.error) { S.info = { ...S.info, wave: r.wave }; S.note = { title: "Non riesco a trovare il tempo", detail: `${r.error} Scrivi tu i BPM.`, kind: "bad" }; openOptions(true); return; }
+    if (r.error) { S.info = { ...S.info, wave: r.wave }; S.note = { title: T("Non riesco a trovare il tempo", "I can't find the tempo"), detail: `${r.error} ${T("Scrivi tu i BPM.", "Type the BPM yourself.")}`, kind: "bad" }; openOptions(true); return; }
     S.info = { bpm: r.bpm, first: r.first, drift: r.drift, wave: r.wave };
     remember(); rejudge();
     if (S.marks !== "off") await putMarks(S.marks);
@@ -143,16 +157,16 @@ export function startUi(host, env) {
 
   const fix = (cuts) => job(async () => {
     const { trims, refused } = planFixes(cuts, S.seq.tpf);
-    if (!trims.length) { S.note = { title: "Nessun taglio spostato", detail: why(refused), kind: "bad" }; return; }
+    if (!trims.length) { S.note = { title: T("Nessun taglio spostato", "No cuts moved"), detail: why(refused), kind: "bad" }; return; }
     const r = await host.trim(trims), blind = r.state.video.some((t) => t.blind);
     await setSeq(r.state);
     if (r.wrong.length) {
       S.errors.push(`trim: ${r.wrong.length}/${trims.length} diversi dal previsto`);
-      S.note = { title: "Controlla il montaggio", detail: `Premiere ha spostato ${many(r.wrong.length, "taglio", "tagli")} in modo diverso dal previsto. Annulla con Cmd+Z (Ctrl+Z su Windows).`, kind: "bad" };
+      S.note = { title: T("Controlla il montaggio", "Check your edit"), detail: T(`Premiere ha spostato ${cutsOf(r.wrong.length)} in modo diverso dal previsto. Annulla con Cmd+Z (Ctrl+Z su Windows).`, `Premiere moved ${cutsOf(r.wrong.length)} differently than expected. Undo with Cmd+Z (Ctrl+Z on Windows).`), kind: "bad" };
       return;
     }
-    const undo = host.undoHint ? host.undoHint : r.undoSteps > 1 ? `Per annullare premi ${r.undoSteps} volte Cmd+Z in Premiere (Ctrl+Z su Windows).` : "Per annullare: Cmd+Z in Premiere (Ctrl+Z su Windows).";
-    S.done = `${trims.length === 1 ? "Taglio spostato" : `${trims.length} tagli spostati`}. ${undo}${blind ? " Ci sono transizioni: controlla che siano rimaste al loro posto." : ""}`;
+    const undo = host.undoHint ? host.undoHint : r.undoSteps > 1 ? T(`Per annullare premi ${r.undoSteps} volte Cmd+Z in Premiere (Ctrl+Z su Windows).`, `To undo, press Cmd+Z ${r.undoSteps} times in Premiere (Ctrl+Z on Windows).`) : T("Per annullare: Cmd+Z in Premiere (Ctrl+Z su Windows).", "To undo: Cmd+Z in Premiere (Ctrl+Z on Windows).");
+    S.done = `${trims.length === 1 ? T("Taglio spostato", "Cut moved") : T(`${trims.length} tagli spostati`, `${trims.length} cuts moved`)}. ${undo}${blind ? T(" Ci sono transizioni: controlla che siano rimaste al loro posto.", " There are transitions: check that they stayed in place.") : ""}`;
     paint();
     if (trims.length === 1 && chosen() && chosen().off) await host.seek(chosen().ticks);      // on to the next one
   });
@@ -161,11 +175,11 @@ export function startUi(host, env) {
   // Asked for with a button: says what happened. The cuts are not touched.
   const placeMarks = (kind) => job(async () => {
     S.note = S.done = null;
-    if (kind !== "off" && !grid()) { S.note = { title: "Prima servono i beat", detail: "Metti la canzone sulla timeline, oppure scrivi i BPM in Impostazioni.", kind: "bad" }; return; }
+    if (kind !== "off" && !grid()) { S.note = { title: T("Prima servono i beat", "The beats come first"), detail: T("Metti la canzone sulla timeline, oppure scrivi i BPM in Impostazioni.", "Put the song on the timeline, or type the BPM in Settings."), kind: "bad" }; return; }
     const n = await putMarks(kind);
-    if (kind === "off") S.note = { title: "Marker tolti", detail: "Ho tolto solo quelli di In Time." };
-    else if (n === 0) S.note = { title: "Nessun marker da mettere", detail: "In quel punto della canzone non cadono beat.", kind: "bad" };
-    else if (n) S.note = { title: `${many(n, "marker messo", "marker messi")}`, detail: "Sono sul righello della timeline. I tagli non sono stati toccati." };
+    if (kind === "off") S.note = { title: T("Marker tolti", "Markers removed"), detail: T("Ho tolto solo quelli di In Time.", "Only the ones In Time had added.") };
+    else if (n === 0) S.note = { title: T("Nessun marker da mettere", "No markers to add"), detail: T("In quel punto della canzone non cadono beat.", "No beats fall in that part of the song."), kind: "bad" };
+    else if (n) S.note = { title: many(n, T("marker messo", "marker added"), T("marker messi", "markers added")), detail: T("Sono sul righello della timeline. I tagli non sono stati toccati.", "They're on the timeline ruler. Your cuts weren't touched.") };
   });
   async function putMarks(kind) {
     let placed;
@@ -179,10 +193,10 @@ export function startUi(host, env) {
         seen.add(name);
         list.push({ ticks: Math.round(l.t * TICKS / S.seq.tpf) * S.seq.tpf, name, color: start ? 1 : 6 });
       }
-      if (list.length > 1500) { S.note = { title: "Troppi marker sulla timeline", detail: `Sarebbero ${list.length}. Scegli "uno ogni 4 beat".`, kind: "bad" }; return; }
+      if (list.length > 1500) { S.note = { title: T("Troppi marker sulla timeline", "Too many markers on the timeline"), detail: T(`Sarebbero ${list.length}. Scegli "uno ogni 4 beat".`, `There would be ${list.length}. Choose "one every 4 beats".`), kind: "bad" }; return; }
       await host.clearMarkers();
       const n = await host.addMarkers(list);
-      if (n !== list.length) throw new Error(`Premiere ha messo ${n} marker su ${list.length}.`);
+      if (n !== list.length) throw new Error(T(`Premiere ha messo ${n} marker su ${list.length}.`, `Premiere added ${n} of ${list.length} markers.`));
       placed = n;
     }
     S.marks = kind;
@@ -216,21 +230,22 @@ export function startUi(host, env) {
   }
 
   // ---- painting -------------------------------------------------------------------------------
+  const formats = () => host.formats || T("WAV, AIFF o MP3", "WAV, AIFF or MP3");
   function sentence() {
-    if (S.progress !== null) return { title: "Ascolto la canzone…", detail: "Cerco dove cadono i beat." };
+    if (S.progress !== null) return { title: T("Ascolto la canzone…", "Listening to the song…"), detail: T("Cerco dove cadono i beat.", "Finding where the beats fall.") };
     if (S.note) return S.note;
-    if (open) return { title: "Impostazioni", detail: grid() ? "Le linee sulla timeline sono i beat: devono cadere sui colpi della canzone." : "" };
-    if (!S.seq) return { title: "Apri una sequenza", detail: "In Time controlla la sequenza aperta in Premiere." };
+    if (open) return { title: T("Impostazioni", "Settings"), detail: grid() ? T("Le linee sulla timeline sono i beat: devono cadere sui colpi della canzone.", "The lines on the timeline are the beats: they should fall on the song's hits.") : "" };
+    if (!S.seq) return { title: T("Apri una sequenza", "Open a sequence"), detail: T("In Time controlla la sequenza aperta in Premiere.", "In Time checks the sequence that's open in Premiere.") };
     if (!S.song) {                             // there may be one that can't be used: say why
       const l = S.seq.audio.flatMap((t) => t.items), slow = l.find((i) => host.canRead(i.path)), other = l.find((i) => i.path && !/\.(mp4|mov|mxf|avi|mkv|mts|m2ts|webm)$/i.test(i.path));
-      if (slow) return { title: "La canzone ha la velocità modificata", detail: `Riporta "${base(slow.path)}" al 100%.` };
-      if (other) return { title: "Non leggo questo formato", detail: `"${base(other.path)}": convertila in WAV e rimettila sulla timeline.` };
-      if (l.length) return { title: "Non trovo la canzone", detail: `Sulle tracce audio vedo solo l'audio dei video o clip senza file. Serve la canzone come file a parte: ${host.formats || "WAV, AIFF o MP3"}.` };
+      if (slow) return { title: T("La canzone ha la velocità modificata", "The song's speed was changed"), detail: T(`Riporta "${base(slow.path)}" al 100%.`, `Set "${base(slow.path)}" back to 100%.`) };
+      if (other) return { title: T("Non leggo questo formato", "I can't read this format"), detail: `"${base(other.path)}": ${T("convertila in WAV e rimettila sulla timeline.", "convert it to WAV and put it back on the timeline.")}` };
+      if (l.length) return { title: T("Non trovo la canzone", "I can't find the song"), detail: `${T("Sulle tracce audio vedo solo l'audio dei video o clip senza file. Serve la canzone come file a parte:", "The audio tracks only have sound from videos, or clips without a file. The song has to be a file of its own:")} ${formats()}.` };
     }
-    if (!S.song) return { title: "Metti la canzone sulla timeline", detail: `Trascinala su una traccia audio: ${host.formats || "WAV, AIFF o MP3"}.` };
-    if (!grid()) return { title: "Scrivi i BPM della canzone", detail: "Li trovi e li cambi in Impostazioni." };
-    if (!S.seq.video.some((t) => t.items.length)) return { title: "Non ci sono ancora clip video", detail: "Monta i primi tagli: li controllo da solo." };
-    if (!S.sum.all) return { title: "Non ci sono ancora tagli", detail: "Appena tagli il video li controllo da solo." };
+    if (!S.song) return { title: T("Metti la canzone sulla timeline", "Put the song on the timeline"), detail: `${T("Trascinala su una traccia audio:", "Drag it onto an audio track:")} ${formats()}.` };
+    if (!grid()) return { title: T("Scrivi i BPM della canzone", "Type the song's BPM"), detail: T("Li trovi e li cambi in Impostazioni.", "You can set it in Settings.") };
+    if (!S.seq.video.some((t) => t.items.length)) return { title: T("Non ci sono ancora clip video", "No video clips yet"), detail: T("Monta i primi tagli: li controllo da solo.", "Make your first cuts: they're checked automatically.") };
+    if (!S.sum.all) return { title: T("Non ci sono ancora tagli", "No cuts yet"), detail: T("Appena tagli il video li controllo da solo.", "As soon as you cut the video, they're checked automatically.") };
     return null;
   }
   function paintWork() { show("work", S.progress !== null, "block"); $("prog").style.width = Math.round((S.progress || 0) * 100) + "%"; }
@@ -245,13 +260,13 @@ export function startUi(host, env) {
     // The last frame of one clip and the first of the other, taken at half their duration to be sure of which one.
     pics[0].show(c.left, c.left && (c.left.in + (c.ticks - half - c.left.start) * c.left.speed) / TICKS);
     pics[1].show(c.right, c.right && (c.right.in + half * c.right.speed) / TICKS);
-    text("nameOut", c.left ? c.left.name : "vuoto"); text("nameIn", c.right ? c.right.name : "vuoto");
-    text("verdict", n ? `${many(n, "fotogramma", "fotogrammi")} in ${c.delta > 0 ? "ritardo" : "anticipo"}` : "È sul beat");
+    text("nameOut", c.left ? c.left.name : T("vuoto", "empty")); text("nameIn", c.right ? c.right.name : T("vuoto", "empty"));
+    text("verdict", n ? `${framesOf(n)} ${c.delta > 0 ? T("in ritardo", "late") : T("in anticipo", "early")}` : T("È sul beat", "On the beat"));
     $("verdict").className = c.off ? "" : "good";
     text("tc", `${tc(c.ticks)}${new Set(S.cuts.map((x) => x.track)).size > 1 ? `, V${c.track + 1}` : ""}`);
-    show("why", !!hard, "block"); text("why", hard ? `Da spostare a mano: ${hard}.` : "");
+    show("why", !!hard, "block"); text("why", hard ? `${T("Da spostare a mano", "Move it by hand")}: ${hard}.` : "");
     const free = c.off && !hard && !S.busy;
-    text("move", c.off ? (hard ? "Non posso spostarlo io" : "Sposta sul beat") : "A posto"); $("move").className = free || (c.off && !hard) ? "btn main" : "btn main idle";
+    text("move", c.off ? (hard ? T("Non posso spostarlo io", "I can't move this one") : T("Sposta sul beat", "Move to the beat")) : T("A posto", "All good")); $("move").className = free || (c.off && !hard) ? "btn main" : "btn main idle";
     // Film: each cell is a frame. Yellow = the frame the beat falls on; the white line is the cut.
     const w = $("film").clientWidth, side = Math.min(12, Math.max(6, n + 2)), cells = side * 2 + 1, at = Math.max(-side, Math.min(side + 1, c.delta)), k = w / cells;
     if (!w) return;
@@ -263,7 +278,7 @@ export function startUi(host, env) {
     }
     h += rect((side + at) * k - 1.5, 0, 3, 50, "#ffffff");
     const label = (cls, x, t) => `<div class="lb ${cls}" style="left:${Math.round(Math.max(24, Math.min(w - 24, x)))}px">${t}</div>`;
-    put("film", label("beat", (side + 0.5) * k, "beat") + svg(w, 50, h, "svg") + label("cut", (side + at) * k, "taglio"));
+    put("film", label("beat", (side + 0.5) * k, "beat") + svg(w, 50, h, "svg") + label("cut", (side + at) * k, T("taglio", "cut")));
   }
 
   // All the cuts, one bar each: the taller, the farther from the beat.
@@ -272,11 +287,11 @@ export function startUi(host, env) {
     const q = S.sum, l = mine(), w = $("bars").clientWidth, n = fixable().length, k = barWidth(w, l.length), gap = k > 6 ? 3 : k > 3 ? 1 : 0, good = !q.off;
     if (w) put("bars", svg(w, 34, l.map((c, i) => { const h = c.off ? 14 + Math.round(20 * Math.abs(c.delta) / q.worst) : 9; return rect(i * k, 34 - h, k - gap, h, c.id === S.sel ? "#ffffff" : good ? INK : c.off ? "#ffd43b" : "#565656"); }).join("")));
     $("band").className = good ? "good" : "";
-    const wobbly = S.info.drift > 0.03 ? " La canzone non ha un ritmo costante: controlla a orecchio." : "", shift = !!q.shift && !S.done;
-    text("total", S.done || (good ? `Tutto a tempo: ${many(q.all, "taglio", "tagli")}.${wobbly}`
-      : shift ? `Quasi tutti sono in ${q.shift > 0 ? "ritardo" : "anticipo"} di ${many(Math.abs(q.shift), "fotogramma", "fotogrammi")}: forse sono i beat fuori posto.`
-        : `${many(q.all, "taglio", "tagli")}, ${q.off} da spostare.${wobbly}`));
-    show("fixAll", n > 0, "block"); text("fixAll", n === q.off ? "Spostali tutti" : `Spostane ${n}`); show("gridMove", shift, "block");
+    const wobbly = S.info.drift > 0.03 ? T(" La canzone non ha un ritmo costante: controlla a orecchio.", " The song's tempo isn't steady: check by ear.") : "", shift = !!q.shift && !S.done;
+    text("total", S.done || (good ? `${T("Tutto a tempo", "All in time")}: ${cutsOf(q.all)}.${wobbly}`
+      : shift ? T(`Quasi tutti sono in ${q.shift > 0 ? "ritardo" : "anticipo"} di ${framesOf(Math.abs(q.shift))}: forse sono i beat fuori posto.`, `Almost all of them are ${framesOf(Math.abs(q.shift))} ${q.shift > 0 ? "late" : "early"}: the beats may be in the wrong place.`)
+        : `${cutsOf(q.all)}, ${q.off} ${T("da spostare", "to move")}.${wobbly}`));
+    show("fixAll", n > 0, "block"); text("fixAll", n === q.off ? T("Spostali tutti", "Move them all") : T(`Spostane ${n}`, `Move ${n}`)); show("gridMove", shift, "block");
   }
   const put = (id, h) => { const el = $(id); if (el.__h !== h) { el.__h = h; el.innerHTML = h; } };
 
@@ -356,7 +371,7 @@ export function startUi(host, env) {
   let fieldBpm = null;                        // what the field was filled with: what is being typed stays
   function useBpm() {
     const v = parseFloat($("bpmField").value.replace(",", "."));
-    if (!(v >= 30 && v <= 300)) { S.note = { title: "BPM non validi", detail: "Scrivi un numero tra 30 e 300.", kind: "bad" }; return paint(); }
+    if (!(v >= 30 && v <= 300)) { S.note = { title: T("BPM non validi", "That BPM isn't valid"), detail: T("Scrivi un numero tra 30 e 300.", "Type a number between 30 and 300."), kind: "bad" }; return paint(); }
     setInfo({ bpm: v });
   }
 
@@ -366,11 +381,11 @@ export function startUi(host, env) {
     const size = low && w >= 640 ? "wide" : w < 460 ? "slim" : "";
     if (root.className !== size) root.className = size;
     const l = off(), i = l.findIndex((c) => c.id === S.sel), song = S.song ? base(S.song.path) : "In Time";
-    text("where", !cut ? song : i >= 0 ? `Taglio ${i + 1} di ${l.length} fuori tempo` : `Taglio ${mine().findIndex((c) => c.id === S.sel) + 1} di ${S.sum.all}`);
+    text("where", !cut ? song : i >= 0 ? T(`Taglio ${i + 1} di ${l.length} fuori tempo`, `Cut ${i + 1} of ${l.length} off the beat`) : `${T("Taglio", "Cut")} ${mine().findIndex((c) => c.id === S.sel) + 1} ${T("di", "of")} ${S.sum.all}`);
     show("more", !open, "block"); show("message", !!s || open); show("done", open, "block");
     if (s) { text("title", s.title); text("detail", s.detail || ""); show("detail", !!s.detail, "block"); if ($("title").className !== (s.kind || "")) $("title").className = s.kind || ""; }
     paintWork();
-    show("markRow", ok && !open && S.progress === null); text("onlyMarks", S.marks === "off" ? "Metti solo i marker" : "Togli i marker");
+    show("markRow", ok && !open && S.progress === null); text("onlyMarks", S.marks === "off" ? T("Metti solo i marker", "Only add the markers") : T("Togli i marker", "Remove the markers"));
     show("main", cut); show("band", cut, "block"); show("options", open, "block");
     if (cut) {
       const h = Math.min(Math.round(($("frames").clientWidth - 4) / 2 * 9 / 16), low && w < 640 ? 120 : 400) + "px";
@@ -385,6 +400,7 @@ export function startUi(host, env) {
     for (const [id, k] of [["marksOff", "off"], ["marksBar", "bar"], ["marksBeat", "beat"]]) pick(id, S.marks === k);
     for (const d of ["bar", "beat", "half"]) pick("div-" + d, S.div === d);
     for (const t of [0, 1, 2]) pick("tol-" + t, S.tol === t);
+    for (const l of ["it", "en"]) pick("lang-" + l, language() === l);
     if (ok) draw();
   }
   function pick(id, on) { const c = on ? "pick on" : "pick"; if ($(id).className !== c) $(id).className = c; }
@@ -414,6 +430,7 @@ export function startUi(host, env) {
   on("onlyMarks", () => placeMarks(S.marks !== "off" ? "off" : store.get("intime.marks") || "beat"));
   for (const d of ["bar", "beat", "half"]) on("div-" + d, () => { S.div = d; S.note = S.done = null; store.set("intime.div", d); rejudge(); });
   for (const t of [0, 1, 2]) on("tol-" + t, () => { S.tol = t; S.note = S.done = null; store.set("intime.tol", String(t)); rejudge(); });
+  for (const l of ["it", "en"]) on("lang-" + l, () => { if (!S.busy && l !== language()) env.relaunch(l); });
   const shift = (id, by) => on(id, () => { if (grid()) setInfo({ first: S.info.first + by() }); });
   shift("nudgeBack", () => -0.01); shift("nudgeFwd", () => 0.01);
   on("oneHere", async () => {
@@ -421,7 +438,7 @@ export function startUi(host, env) {
     let t;
     try { t = await host.playhead() / TICKS; } catch (e) { fail(e); return paint(); }
     const p = S.song.parts.find((q) => t >= q.start && t < q.end);
-    if (!p) { S.note = { title: "Lì non c'è la canzone", detail: "Porta il playhead su un colpo della canzone e riprova.", kind: "bad" }; return paint(); }
+    if (!p) { S.note = { title: T("Lì non c'è la canzone", "The song isn't there"), detail: T("Porta il playhead su un colpo della canzone e riprova.", "Put the playhead on one of the song's hits and try again."), kind: "bad" }; return paint(); }
     if (grid()) setInfo({ first: t - p.start + p.in });
   });
   within("songs", (d) => { const x = S.songs[d("song")]; if (!x || S.busy) return false; S.note = null; pickSong(x); if (!grid()) listen(); return true; });
@@ -437,30 +454,31 @@ export function startUi(host, env) {
   });
   on("report", () => job(async () => {
     const q = S.seq, i = S.info || {};
-    const t = [`In Time ${VERSION} (${host.name} ${host.version || ""})`, `pannello ${root.clientWidth}x${root.clientHeight}`,
+    const t = [`In Time ${VERSION} (${host.name} ${host.version || ""})`, `pannello ${root.clientWidth}x${root.clientHeight} ${language()}`,
       q ? `sequenza ${(TICKS / q.tpf).toFixed(3)} fps, clip ${q.video.map((v) => v.items.length)}, lettura ${S.timing} ms` : "nessuna sequenza",
       `audio ${q ? q.audio.flatMap((a) => a.items).slice(0, 12).map((i) => `${i.path ? i.path.split(".").pop() : "senza file"} x${i.speed}`).join(", ") : ""}`,
       `canzone ${S.song ? S.song.path.split(".").pop() + " " + JSON.stringify(S.song.parts) : "no"}`, `bpm ${i.bpm} first ${i.first} deriva ${i.drift}`,
       `tagli ${S.cuts.length}, fuori ${off().map((c) => `${c.frame}:${c.delta}`).slice(0, 40).join(" ")}`, "errori:", host.trouble || "", ...S.errors].join("\n");
     await (env.copy ? env.copy(t) : navigator.clipboard.writeText ? navigator.clipboard.writeText(t) : navigator.clipboard.setContent({ "text/plain": t }));
-    S.note = { title: "Rapporto copiato", detail: "Incollalo in un messaggio." };
+    S.note = { title: T("Rapporto copiato", "Report copied"), detail: T("Incollalo in un messaggio.", "Paste it into a message.") };
   }));
 
   // ---- updates --------------------------------------------------------------------------------
   let update = null, installing = false;
-  text("version", `Versione ${VERSION}`);
+  const release = `${T("Versione", "Version")} ${VERSION}`;
+  text("version", release);
   async function look(asked) {
-    try { update = await checkUpdate(VERSION, env.feed); if (asked) text("version", update ? `Versione ${VERSION}` : `Versione ${VERSION}, è l'ultima`); }
-    catch (e) { S.errors.push(`update: ${e.message}`); if (asked) text("version", "Controllo non riuscito"); }
+    try { update = await checkUpdate(VERSION, env.feed); if (asked) text("version", update ? release : `${release}${T(", è l'ultima", ", the latest")}`); }
+    catch (e) { S.errors.push(`update: ${e.message}`); if (asked) text("version", T("Controllo non riuscito", "The check didn't work")); }
     if (dead) return;
     show("update", !!update);
-    if (update) text("updateText", `È uscita la versione ${update.version}.`);
+    if (update) text("updateText", T(`È uscita la versione ${update.version}.`, `Version ${update.version} is out.`));
   }
   on("check", () => look(true));
   on("updateGo", async () => {
     if (!update || installing || S.busy) return;
     if ((update.shell || 1) > env.shell) { if (env.openUrl) await env.openUrl(update.download); return; }
-    installing = true; text("updateText", "Scarico l'aggiornamento…");
+    installing = true; text("updateText", T("Scarico l'aggiornamento…", "Downloading the update…"));
     try { await env.install(update.version, await downloadUpdate(update, env.feed), VERSION); }     // replaces this very panel
     catch (e) { S.errors.push(`update: ${e.stack || e}`); if (!dead) text("updateText", e.message); }
     installing = false;
@@ -500,6 +518,7 @@ export function startUi(host, env) {
     if (now !== seen) { seen = now; paint(); }
     pics.forEach((p) => p.refit());
   }, 500);
+  if (env.page) openOptions(true);
   paint(); look(false);
   if (env.updatedFrom && env.seenUpdate) env.seenUpdate();
   return { S, stop() { dead = true; clearInterval(timer); pics.forEach((p) => p.stop()); unwatch(); root.removeEventListener("keydown", arrows); root.removeEventListener("pointerenter", changed); style.remove(); root.innerHTML = ""; } };

@@ -1,3 +1,4 @@
+import { T } from "../i18n.js";
 // Grid maths. Times are in seconds of the sequence unless a name says otherwise.
 // A grid is { bpm, first, parts }: `first` is a downbeat in song time, `parts` are the
 // pieces of the song on the timeline: { start, end, in }.
@@ -83,15 +84,15 @@ export function planFixes(cuts, tpf) {
     const to = c.target * tpf, move = to - c.ticks;
     const no = (why) => refused.push({ cut: c, why });
     if (!move) continue;
-    if (to < 0) { no("il beat cade prima dell'inizio della sequenza"); continue; }
-    if ((c.left && c.left.transEnd) || (c.right && c.right.transStart)) { no("c'è una transizione sul taglio"); continue; }
-    if ([c.left, c.right].some((i) => i && i.speed !== 1)) { no("la clip ha la velocità modificata"); continue; }
-    if (c.right && !c.right.still && c.right.in + move < 0) { no("la clip a destra non ha altro materiale prima del taglio"); continue; }
-    if (c.left && !c.left.still && c.left.mediaEnd != null && c.left.out + move > c.left.mediaEnd) { no("la clip a sinistra non ha altro materiale dopo il taglio"); continue; }
-    if (c.left && to - now(c.left).start < tpf) { no("la clip a sinistra sparirebbe"); continue; }
-    if (c.right && now(c.right).end - to < tpf) { no("la clip a destra sparirebbe"); continue; }
-    if (c.left && !c.right && c.after && to > now(c.after).start) { no("coprirebbe la clip successiva"); continue; }
-    if (c.right && !c.left && c.before && to < now(c.before).end) { no("coprirebbe la clip precedente"); continue; }
+    if (to < 0) { no(T("il beat cade prima dell'inizio della sequenza", "the beat falls before the start of the sequence")); continue; }
+    if ((c.left && c.left.transEnd) || (c.right && c.right.transStart)) { no(T("c'è una transizione sul taglio", "there's a transition on the cut")); continue; }
+    if ([c.left, c.right].some((i) => i && i.speed !== 1)) { no(T("la clip ha la velocità modificata", "the clip's speed was changed")); continue; }
+    if (c.right && !c.right.still && c.right.in + move < 0) { no(T("la clip a destra non ha altro materiale prima del taglio", "the clip on the right has no more footage before the cut")); continue; }
+    if (c.left && !c.left.still && c.left.mediaEnd != null && c.left.out + move > c.left.mediaEnd) { no(T("la clip a sinistra non ha altro materiale dopo il taglio", "the clip on the left has no more footage after the cut")); continue; }
+    if (c.left && to - now(c.left).start < tpf) { no(T("la clip a sinistra sparirebbe", "the clip on the left would disappear")); continue; }
+    if (c.right && now(c.right).end - to < tpf) { no(T("la clip a destra sparirebbe", "the clip on the right would disappear")); continue; }
+    if (c.left && !c.right && c.after && to > now(c.after).start) { no(T("coprirebbe la clip successiva", "it would cover the next clip")); continue; }
+    if (c.right && !c.left && c.before && to < now(c.before).end) { no(T("coprirebbe la clip precedente", "it would cover the previous clip")); continue; }
     if (c.left) edges.set(c.left, { ...now(c.left), end: to });
     if (c.right) edges.set(c.right, { ...now(c.right), start: to });
     trims.push({ cut: c, from: c.ticks, to, move });

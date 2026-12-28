@@ -3,6 +3,7 @@
 import { cepHost } from "./host/cep.js";
 import { startUi, VERSION } from "./ui.js";
 import { FEED } from "./update.js";
+import { T } from "./i18n.js";
 import jsx from "../cep/host.jsx";
 
 // What core/decode.js can't read (M4A, FLAC...) goes to the browser's own decoder.
@@ -18,7 +19,7 @@ function copy(text) {
   t.value = text; document.body.appendChild(t); t.select();
   const ok = document.execCommand("copy");
   t.remove();
-  if (!ok) throw new Error("Non riesco a copiare: manda uno screenshot.");
+  if (!ok) throw new Error(T("Non riesco a copiare: manda uno screenshot.", "I can't copy it: send a screenshot."));
 }
 
 window.__intime = {
@@ -28,6 +29,9 @@ window.__intime = {
     host.version = env.hostVersion;
     // Requests are answered in order: this comes before the first reading.
     env.evaluate(`${jsx}\n$.global.InTime = InTime; "ok";`, (r) => { if (r !== "ok") host.trouble = `host.jsx: ${r}`; });
-    return startUi(host, { ...env, copy, feed: `${FEED}cep/` });
+    let locale = "";
+    try { locale = JSON.parse(window.__adobe_cep__.getHostEnvironment()).appUILocale; } catch (e) { /* the system's language */ }
+    const onLanguage = (l) => env.evaluate(`$.global.InTime.english = ${l === "en"}; "ok";`, () => {});
+    return startUi(host, { ...env, locale, onLanguage, copy, feed: `${FEED}cep/` });
   },
 };

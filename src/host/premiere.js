@@ -1,3 +1,4 @@
+import { T } from "../i18n.js";
 import { readOtio } from "./otio.js";
 import { TICKS } from "../core/grid.js";
 // Everything that talks to Premiere (UXP API, 25.6 and later). Times go in and out as numbers of ticks.
@@ -17,7 +18,7 @@ export function premiereHost(ppro, fs, folder) {
   function mutate(project, label, build) {
     let ok = false;
     project.lockedAccess(() => { ok = project.executeTransaction((tx) => build((a) => tx.addAction(a)), label); });
-    if (ok === false) throw new Error("Premiere ha rifiutato la modifica.");
+    if (ok === false) throw new Error(T("Premiere ha rifiutato la modifica.", "Premiere refused the change."));
   }
 
   async function mediaOf(item) {
@@ -140,13 +141,13 @@ export function premiereHost(ppro, fs, folder) {
       const items = state.video.find((t) => t.index === index).items;
       const list = itemsOf(project, await sequence.getVideoTrack(index), CLIP).filter(Boolean);
       const same = async (i) => Math.abs(num(await list[i].getStartTime()) - items[i].start) < state.tpf / 2;
-      if (list.length !== items.length || !(await same(0)) || !(await same(items.length - 1))) throw new Error("La sequenza è cambiata nel frattempo: riprova.");
+      if (list.length !== items.length || !(await same(0)) || !(await same(items.length - 1))) throw new Error(T("La sequenza è cambiata nel frattempo: riprova.", "The sequence has changed in the meantime: try again."));
       items.forEach((it, i) => map.set(it, list[i]));
     }
     return map;
   }
 
-  const need = () => { if (!live) throw new Error("Apri una sequenza in Premiere."); return live; };
+  const need = () => { if (!live) throw new Error(T("Apri una sequenza in Premiere.", "Open a sequence in Premiere.")); return live; };
 
   // Whoever calls, requests to Premiere queue up here.
   let tail = Promise.resolve();
@@ -192,12 +193,12 @@ export function premiereHost(ppro, fs, folder) {
         if (!it) return null;
         const tr = now.video.find((t) => t.index === cut.track);
         const same = tr && tr.items.find((x) => x.start === it.start && x.end === it.end && x.in === it.in && x.mediaId === it.mediaId);
-        if (!same) throw new Error("La sequenza è cambiata nel frattempo: riprova.");
+        if (!same) throw new Error(T("La sequenza è cambiata nel frattempo: riprova.", "The sequence has changed in the meantime: try again."));
         return objects.get(same);
       };
       const jobs = trims.map(({ cut, to, move }) => ({ cut, to, move, left: find(cut, cut.left), right: find(cut, cut.right) }));
       for (let i = 0; i < jobs.length; i += 20)
-        mutate(project, "In Time: tagli sul beat", (add) => {
+        mutate(project, T("In Time: tagli sul beat", "In Time: cuts on the beat"), (add) => {
           for (const j of jobs.slice(i, i + 20)) {
             const l = () => j.left && add(j.left.createSetEndAction(tt(j.to)));
             const r = () => j.right && add(j.right.createSetStartAction(tt(j.to)));
@@ -222,7 +223,7 @@ export function premiereHost(ppro, fs, folder) {
       let ours = [];
       project.lockedAccess(() => { ours = markers.getMarkers().filter((m) => m.getComments() === TAG); });
       for (let i = 0; i < ours.length; i += BATCH)
-        mutate(project, "In Time: togli marker", (add) => ours.slice(i, i + BATCH).forEach((m) => add(markers.createRemoveMarkerAction(m))));
+        mutate(project, T("In Time: togli marker", "In Time: remove markers"), (add) => ours.slice(i, i + BATCH).forEach((m) => add(markers.createRemoveMarkerAction(m))));
       return ours.length;
     },
 
@@ -239,13 +240,13 @@ export function premiereHost(ppro, fs, folder) {
       const { project, sequence } = need();
       const markers = await ppro.Markers.getMarkers(sequence);
       for (let i = 0; i < list.length; i += BATCH)
-        mutate(project, "In Time: marker", (add) => list.slice(i, i + BATCH).forEach((m) =>
+        mutate(project, T("In Time: marker", "In Time: markers"), (add) => list.slice(i, i + BATCH).forEach((m) =>
           add(markers.createAddMarkerAction(m.name, ppro.Marker.MARKER_TYPE_COMMENT, tt(m.ticks), tt(0), TAG))));
       const color = new Map(list.map((m) => [m.name, m.color]));   // names are unique: bar and beat
       let mine = [];
       project.lockedAccess(() => { mine = markers.getMarkers().filter((m) => m.getComments() === TAG); });
       for (let i = 0; i < mine.length; i += BATCH)
-        mutate(project, "In Time: colori dei marker", (add) => mine.slice(i, i + BATCH).forEach((m) => add(m.createSetColorByIndexAction(color.get(m.getName()) ?? 0))));
+        mutate(project, T("In Time: colori dei marker", "In Time: marker colours"), (add) => mine.slice(i, i + BATCH).forEach((m) => add(m.createSetColorByIndexAction(color.get(m.getName()) ?? 0))));
       return mine.length;
     },
   };

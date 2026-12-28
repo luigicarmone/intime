@@ -1,12 +1,10 @@
 {
-  "version": "0.5.1",
-  "sha256": "2ac4b97c3e2593172411e8823c1a832e5f8c8bd768d007ca18623f9820eb2d43",
+  "version": "0.6.0",
+  "sha256": "3ac82c2b8f86aa25fd2ad7a11c71446620638bd1c3830663a4c580d89c478b6a",
   "shell": 1,
   "notes": [
-    "Pulsante nuovo: \"Metti solo i marker\" segna i beat sul righello senza toccare i tagli, e poi li toglie.",
-    "Se la canzone non si può usare, il pannello dice perché.",
-    "Gli errori non restano più nascosti in cima alla pagina.",
-    "Versione a parte per Premiere 2025 (dalla 25.0): si aggiorna da sola come questa."
+    "Il pannello è anche in inglese: segue la lingua di Premiere, e la cambi nelle Impostazioni.",
+    "The panel now speaks English too: it follows Premiere's language, and you can change it in Settings."
   ],
-  "download": "https://github.com/luigicarmone/intime/raw/main/update/cep/In-Time-Premiere-2025.zip"
+  "download": "https://luigicarmone.com/in-time"
 }

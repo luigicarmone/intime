@@ -1,5 +1,6 @@
 // One frame of a clip, read straight from its file. Premiere is not involved: it could export the frame,
 // but it shows a notice for each one.
+import { T } from "../i18n.js";
 import { urlOf } from "../host/otio.js";
 
 export function picture(box) {
@@ -32,13 +33,13 @@ export function picture(box) {
     if (key === now) return settle();
     now = key;
     wanted = at;
-    if (!item) return say("Niente clip");
-    if (!item.path) return say("Titolo o sequenza: nessuna anteprima");
+    if (!item) return say(T("Niente clip", "No clip"));
+    if (!item.path) return say(T("Titolo o sequenza: nessuna anteprima", "Title or sequence: no preview"));
     const src = urlOf(item.path);
     if (video && src === url) return settle();      // same file: only another moment of it
     clear(); url = src;
     const node = document.createElement(item.still ? "img" : "video"), mine = el = { node, size: null };
-    const lost = () => { if (el === mine) say("Anteprima non disponibile per questo formato"); };
+    const lost = () => { if (el === mine) say(T("Anteprima non disponibile per questo formato", "No preview for this format")); };
     node.addEventListener("error", lost);
     if (item.still) node.addEventListener("load", () => { mine.size = () => [node.naturalWidth, node.naturalHeight]; if (el === mine) refit(); });
     else {

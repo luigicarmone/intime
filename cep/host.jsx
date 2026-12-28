@@ -1,7 +1,8 @@
 // The half that runs inside Premiere for versions before 25.6 (CEP). ExtendScript is a 1999 JavaScript:
 // no JSON, no array helpers, and chained ternaries are read wrongly. Ticks travel as strings.
 var InTime = (function () {
-  var TAG = "intime";
+  var TAG = "intime", self = { english: false };
+  function T(it, en) { return self.english ? en : it; }
 
   function quote(s) {
     var out = "", i, c, h;
@@ -26,12 +27,12 @@ var InTime = (function () {
 
   function sequence() {
     var s = app.project ? app.project.activeSequence : null;
-    if (!s) throw new Error("Apri una sequenza in Premiere.");
+    if (!s) throw new Error(T("Apri una sequenza in Premiere.", "Open a sequence in Premiere."));
     return s;
   }
   function same(id) {
     var s = sequence();
-    if (String(s.sequenceID) !== id) throw new Error("La sequenza aperta \u00e8 cambiata: riprova.");
+    if (String(s.sequenceID) !== id) throw new Error(T("La sequenza aperta \u00e8 cambiata: riprova.", "Another sequence is open now: try again."));
     return s;
   }
   function num(t) { return Number(t.ticks); }
@@ -97,14 +98,14 @@ var InTime = (function () {
       c = track.clips[i];
       if (Math.abs(num(c.start) - Number(was.start)) < tpf / 2 && Math.abs(num(c.end) - Number(was.end)) < tpf / 2 && (was.still || Math.abs(num(c.inPoint) - Number(was["in"])) < tpf * 0.76)) return c;
     }
-    throw new Error("La sequenza \u00e8 cambiata nel frattempo: riprova.");
+    throw new Error(T("La sequenza \u00e8 cambiata nel frattempo: riprova.", "The sequence has changed in the meantime: try again."));
   }
 
   // One cut. steps: one or two clips, the one that shrinks first: [{ was, want }].
   // If anything is not as asked, both clips are put back, in the opposite order.
   function cut(id, index, steps) {
     var s = same(id), track = s.videoTracks[index], tpf = Number(s.timebase), clips = [], i, ok = true, back = true, got = "", why = "";
-    try { if (track.isLocked()) throw "locked"; } catch (e1) { if (e1 === "locked") throw new Error("La traccia V" + (index + 1) + " \u00e8 bloccata: sbloccala e riprova."); }
+    try { if (track.isLocked()) throw "locked"; } catch (e1) { if (e1 === "locked") throw new Error(T("La traccia V" + (index + 1) + " \u00e8 bloccata: sbloccala e riprova.", "Track V" + (index + 1) + " is locked: unlock it and try again.")); }
     for (i = 0; i < steps.length; i++) clips.push(find(track, steps[i].was, tpf));
     for (i = 0; i < steps.length && ok; i++) {
       try { ok = place(clips[i], steps[i].want, tpf); } catch (e2) { ok = false; why = String(e2); }
@@ -129,7 +130,7 @@ var InTime = (function () {
     var s = same(id), i, m, before = Number(s.markers.numMarkers);
     for (i = 0; i < list.length; i++) {
       m = s.markers.createMarker(list[i].at);
-      if (!m) throw new Error("Premiere non ha creato il marker a " + list[i].at + " secondi.");
+      if (!m) throw new Error(T("Premiere non ha creato il marker a " + list[i].at + " secondi.", "Premiere didn't create the marker at " + list[i].at + " seconds."));
       m.name = list[i].name; m.comments = TAG;
       try { m.setColorByIndex(list[i].color); } catch (e1) { try { m.setColorByIndex(list[i].color, i); } catch (e2) { /* stays green */ } }
     }
@@ -143,10 +144,9 @@ var InTime = (function () {
     playhead: function (id) { return String(same(id).getPlayerPosition().ticks); },
     version: function () { return String(app.version); }
   };
-  return {
-    call: function (name, args) {
-      try { return write({ value: api[name].apply(null, args) }); }
-      catch (e) { return write({ error: String((e && e.message) || e), line: (e && e.line) || 0 }); }
-    }
+  self.call = function (name, args) {
+    try { return write({ value: api[name].apply(null, args) }); }
+    catch (e) { return write({ error: String((e && e.message) || e), line: (e && e.line) || 0 }); }
   };
+  return self;
 })();

@@ -1,6 +1,6 @@
 // The part of the CEP version that is installed once: it starts the newest working copy of the panel (see shell.js).
 import { makeShell } from "./shell.js";
-const root = document.getElementById("root"), say = (e) => { root.textContent = "In Time non parte: " + e.message; };
+const root = document.getElementById("root"), say = (e) => { root.textContent = "In Time non parte / doesn't start: " + e.message; };
 try {
   const cep = window.__adobe_cep__, node = window.cep_node ? window.cep_node.require : window.require;
   const files = node("fs"), os = node("os");

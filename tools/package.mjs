@@ -9,6 +9,6 @@ execFileSync("zip", ["-qrX", out, ".", "-x", ".DS_Store", "*/.DS_Store"], { cwd:
 const zip = path.resolve("dist", "In-Time.zip"), ccx = path.resolve("dist", "In-Time.ccx");
 fs.rmSync(zip, { force: true });
 fs.copyFileSync(out, ccx);
-execFileSync("zip", ["-qjX", zip, ccx, "packaging/LEGGIMI.txt"]);
+execFileSync("zip", ["-qjX", zip, ccx, "packaging/LEGGIMI.txt", "packaging/README.txt"]);
 fs.rmSync(ccx);
 console.log(id, zip);

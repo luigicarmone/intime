@@ -1,4 +1,5 @@
 // Premiere before 25.6: the same requests as premiere.js, answered by cep/host.jsx through CEP.
+import { T } from "../i18n.js";
 import { TICKS } from "../core/grid.js";
 const AUDIO = /\.(wav|wave|aif|aiff|mp3|m4a|aac|flac|ogg|oga|opus)$/i;
 const STILL = /\.(png|jpe?g|tiff?|psd|gif|bmp|webp)$/i;
@@ -11,11 +12,11 @@ export function cepHost(evaluate, readFile, decode) {
     const list = JSON.stringify(args).replace(/[\u007f-\uffff]/g, (c) => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0"));
     evaluate(`InTime.call(${JSON.stringify(name)}, ${list})`, (text) => {
       let r;
-      try { r = JSON.parse(text); } catch (e) { return fail(new Error(`Premiere non risponde (${name}: ${String(text).slice(0, 80)}).`)); }
-      if (r.error) fail(new Error(r.error + (r.line ? ` (riga ${r.line})` : ""))); else done(r.value);
+      try { r = JSON.parse(text); } catch (e) { return fail(new Error(`${T("Premiere non risponde", "Premiere doesn't answer")} (${name}: ${String(text).slice(0, 80)}).`)); }
+      if (r.error) fail(new Error(r.error + (r.line ? ` (${T("riga", "line")} ${r.line})` : ""))); else done(r.value);
     });
   });
-  const need = () => { if (!live) throw new Error("Apri una sequenza in Premiere."); return live; };
+  const need = () => { if (!live) throw new Error(T("Apri una sequenza in Premiere.", "Open a sequence in Premiere.")); return live; };
 
   async function snapshot() {
     const q = await ask("snapshot");
@@ -41,10 +42,10 @@ export function cepHost(evaluate, readFile, decode) {
   const queued = (fn) => (...args) => { const r = tail.then(() => fn(...args)); tail = r.catch(() => {}); return r; };
   const api = {
     name: "premiere CEP", trouble: "",
-    undoHint: "Per annullare: clicca sulla timeline e premi più volte Ctrl+Z (Cmd+Z su Mac), finché i tagli tornano com'erano.",
+    get undoHint() { return T("Per annullare: clicca sulla timeline e premi più volte Ctrl+Z (Cmd+Z su Mac), finché i tagli tornano com'erano.", "To undo: click the timeline and press Ctrl+Z (Cmd+Z on Mac) until the cuts are back where they were."); },
     snapshot,
     canRead: (path) => AUDIO.test(path),
-    decode, formats: "WAV, AIFF, MP3 o M4A",
+    decode, get formats() { return T("WAV, AIFF, MP3 o M4A", "WAV, AIFF, MP3 or M4A"); },
     // Trims that keep the length are noticed when the pointer comes back to the panel; the rest, here.
     watch(cb) {
       let last = null, asking = false;
@@ -65,12 +66,12 @@ export function cepHost(evaluate, readFile, decode) {
     },
     async trim(trims) {
       const before = need(), now = await snapshot();
-      if (!now || now.id !== before.id) throw new Error("La sequenza aperta è cambiata: riprova.");
+      if (!now || now.id !== before.id) throw new Error(T("La sequenza aperta è cambiata: riprova.", "Another sequence is open now: try again."));
       const state = new Map();                  // clip of this reading -> its edges, as the cuts go by
       const locate = (cut, it) => {
         if (!it) return null;
         const f = now.video[cut.track] && now.video[cut.track].items.find((x) => x.start === it.start && x.end === it.end && x.in === it.in && x.mediaId === it.mediaId);
-        if (!f) throw new Error("La sequenza è cambiata nel frattempo: riprova.");
+        if (!f) throw new Error(T("La sequenza è cambiata nel frattempo: riprova.", "The sequence has changed in the meantime: try again."));
         if (!state.has(f)) state.set(f, { ...f });
         return state.get(f);
       };
@@ -81,7 +82,8 @@ export function cepHost(evaluate, readFile, decode) {
         const a = await ask("cut", now.id, cut.track, (move < 0 ? [l, r] : [r, l]).filter(Boolean));
         if (!a.ok) {
           api.trouble = `taglio ${cut.frame}: ${a.got}`;
-          throw new Error(`Premiere non ha spostato bene il taglio e mi sono fermato (${n} spostati su ${jobs.length}). ${a.back ? "Quel taglio è tornato com'era." : "Annulla con Ctrl+Z e controllalo."} Manda il rapporto tecnico dalle Impostazioni.`);
+          throw new Error(T(`Premiere non ha spostato bene il taglio e mi sono fermato (${n} spostati su ${jobs.length}). ${a.back ? "Quel taglio è tornato com'era." : "Annulla con Ctrl+Z e controllalo."} Manda il rapporto tecnico dalle Impostazioni.`,
+            `Premiere didn't move the cut properly, so I stopped (${n} of ${jobs.length} moved). ${a.back ? "That cut is back where it was." : "Undo with Ctrl+Z and check it."} Send the technical report from Settings.`));
         }
         if (left) left.end = to;
         if (right) { right.start = to; if (!right.still) right.in += move; }

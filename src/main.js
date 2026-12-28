@@ -6,6 +6,8 @@ window.__intime = {
   start(env) {
     const host = env.host || premiereHost(env.require("premierepro"), env.require("fs"), async () => (await env.require("uxp").storage.localFileSystem.getDataFolder()).nativePath);
     host.version = env.hostVersion;
-    return startUi(host, env);
+    let locale = env.locale;
+    try { locale = locale || env.require("uxp").host.uiLocale; } catch (e) { /* the system's language */ }
+    return startUi(host, { ...env, locale });
   },
 };

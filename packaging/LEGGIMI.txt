@@ -6,6 +6,8 @@ Serve Premiere 25.6 o successivo (Windows o Mac).
 È una versione di prova: usa una COPIA del progetto
 e salva spesso. Premiere 27 in rari casi può ancora chiudersi.
 
+Guida: https://luigicarmone.com/in-time
+
 
 INSTALLARE SU WINDOWS (una volta sola)
 

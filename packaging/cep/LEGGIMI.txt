@@ -2,23 +2,25 @@
 Per chi non può aggiornare Premiere. Creative Cloud non serve.
 Funziona dalla 25.0 in su. Il file .ccx non ti serve: puoi cancellarlo.
 
-È una versione di prova, mai usata prima su un Premiere vero di questa
-versione: usa una COPIA del progetto e salva prima di spostare i tagli.
+È una versione di prova: usa una COPIA del progetto e salva prima di
+spostare i tagli.
+
+Guida: https://luigicarmone.com/in-time
 
 
 INSTALLARE
 
 1. Tasto destro sullo zip > "Estrai tutto".
 2. Chiudi Premiere.
-3. Doppio clic su INSTALLA.bat. Se Windows avvisa che il file è
+3. Doppio clic su "Install In Time.bat". Se Windows avvisa che il file è
    sconosciuto: "Ulteriori informazioni" > "Esegui comunque".
 4. Apri Premiere e un progetto con una sequenza, poi vai in
    Finestra > Estensioni > In Time
 
-INSTALLA.bat copia la cartella di In Time tra le estensioni di Adobe e
+"Install In Time.bat" copia la cartella di In Time tra le estensioni di Adobe e
 attiva un'impostazione (PlayerDebugMode) che permette a Premiere di aprire
 pannelli non firmati: vale per tutti, quindi installa solo quelli di cui
-ti fidi. DISINSTALLA.bat toglie tutto.
+ti fidi. "Uninstall In Time.bat" toglie tutto.
 
 
 A MANO, SE IL .BAT NON VA
